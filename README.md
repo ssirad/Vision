@@ -1,4 +1,4 @@
-# Space Director
+# Vision
 
 A simple, animation-only 3D space for directing scenes, a bit like Blender but much easier to use. It works on phones, computers and Apple Vision Pro.
 
@@ -14,21 +14,36 @@ A simple, animation-only 3D space for directing scenes, a bit like Blender but m
 ## Run it locally
 
 ```bash
-cd space-director
+cd vision
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
 The live camera, motion sensors and install prompts need **HTTPS**. GitHub Pages provides that.
 
+## On the phone
+
+- **Edit / Camera** at the top switches mode.
+- **Edit** toolbar: menu, add, turn left and right (hold), delete, undo, agent, timeline, play. Drag on the slim bar to scrub.
+- **Camera** mode opens the back camera and recognises people and objects live. **Scan room** puts what it sees in the scene; **Record people** captures how they move. The live camera needs HTTPS (GitHub Pages is fine). Where it is blocked, take a photo or video instead.
+- Landscape works too: the menu and panels open on the right.
+
+## Sounds and voices (ElevenLabs)
+
+1. Sign in at elevenlabs.io, open **Developers › API keys** (https://elevenlabs.io/app/developers/api-keys) and create a key. Give it access to **Text to Speech**, **Sound Effects** and **Voices** (read).
+2. In the app: Menu › Settings, paste the key under **Voices (ElevenLabs)** and press Save. The key stays in your browser only.
+3. **Voices:** each actor gets an ElevenLabs voice automatically (George, Sarah, Roger, Laura, Charlie, Alice, Callum, Matilda, Liam, Jessica, Brian, Harry, River, Eric, Will, Chris). Pick another in Selected › Voice. Lines play at their time and end up in recorded videos.
+4. **Sounds:** Menu › Sounds. Pick one (door slams, footsteps, rain, thunder…) or describe any sound, choose a length and press **Add at playhead**. ElevenLabs makes it once (model `eleven_text_to_sound_v3`) and the app keeps it in the browser, so replays cost nothing. You can also tell the agent: "sound of a door slams at 3 s".
+5. Without a key, the app plays simple built-in sounds and the device voice.
+
 ## Put it on GitHub Pages
 
-1. Create a new repository on GitHub, for example `space-director`.
+1. Create a new repository on GitHub, for example `vision`.
 2. Upload every file in this folder, including `.nojekyll`.
    - Website: **Add file › Upload files**.
-   - Command line: `git init && git add . && git commit -m "Space Director" && git branch -M main && git remote add origin https://github.com/YOUR-NAME/space-director.git && git push -u origin main`
+   - Command line: `git init && git add . && git commit -m "Vision" && git branch -M main && git remote add origin https://github.com/YOUR-NAME/vision.git && git push -u origin main`
 3. Go to **Settings › Pages**, set **Source: Deploy from a branch** and **Branch: main / (root)**, then save.
-4. After a minute the app is live at `https://YOUR-NAME.github.io/space-director/`.
+4. After a minute the app is live at `https://YOUR-NAME.github.io/vision/`.
 
 GitHub Pages is free for public repositories. A private repository needs a paid plan to use Pages.
 

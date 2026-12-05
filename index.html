@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<title>Space Director</title>
+<title>Vision</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f1d4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,7 +93,7 @@ textarea{min-height:92px;resize:vertical}
 .prog{height:8px;border-radius:9px;background:#141238;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--sel);transition:width .1s}
 #pv{width:100%;max-height:240px;object-fit:contain;background:#000;border-radius:12px;display:none;margin-top:8px}
 .hide{display:none!important}
-@media(min-width:700px){#sheet{left:auto;right:12px;top:62px;bottom:auto;width:380px;max-height:calc(100% - 74px)}}
+@media(min-width:700px) and (min-height:521px){#sheet{left:auto;right:12px;top:62px;bottom:auto;width:380px;max-height:calc(100% - 74px)}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 nav{display:none!important}
 .logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--acc);color:#2a0f00;flex:none}.logo svg{width:20px;height:20px}
@@ -103,8 +103,8 @@ nav{display:none!important}
 #agentBar>span svg{width:20px;height:20px;color:var(--acc)}#agentBar input{border:0;background:transparent;min-height:44px;padding:0 6px}#qGo{background:var(--acc);color:#2a0f00}
 #selChip{position:absolute;left:10px;bottom:72px;display:flex;align-items:center;gap:6px;background:rgba(31,29,77,.94);border:1px solid var(--acc);border-radius:999px;padding:3px 3px 3px 12px;font:600 13px Sora,sans-serif;z-index:2}#selChip i{width:10px;height:10px;border-radius:3px}#selChip .ib{width:36px;height:36px}#selChip .ib svg{width:16px;height:16px}
 #toast{bottom:76px}
-@media(max-width:899px){.hb.dk{display:none}.hb b{display:none}.hb{padding:0 10px}#app{grid-template-rows:auto minmax(0,1fr) auto}}
-@media(min-width:900px){
+@media(max-width:899px),(max-height:520px){.hb.dk{display:none}.hb b{display:none}.hb{padding:0 10px}#app{grid-template-rows:auto minmax(0,1fr) auto}}
+@media(min-width:900px) and (min-height:521px){
  #app{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto minmax(0,1fr) auto}
  header{grid-column:1/3}main{grid-column:1;grid-row:2}#tl{grid-column:1;grid-row:3}
  #side{display:flex;flex-direction:column;grid-column:2;grid-row:2/4;background:var(--panel);border-left:1px solid var(--line);overflow:hidden}
@@ -113,7 +113,41 @@ nav{display:none!important}
  #agentBar,#selChip,.rail .ph{display:none!important}#toast{bottom:12px}
  #app.inside{grid-template-columns:minmax(0,1fr)}#app.inside #side{display:none}
 }
-.inside #agentBar,.inside #selChip{display:none!important}
+.inside #agentBar,.inside #selChip,.inside #tbar,.inside #modeSeg,.inside #miniTl{display:none!important}
+/* ---------- phone shell (portrait and landscape), inspired by a camera-app toolbar ---------- */
+#tbar,#modeSeg,#miniTl,#camUI{display:none}
+@media (max-width:899px),(max-height:520px){
+ #app{grid-template-rows:minmax(0,1fr) auto auto!important;grid-template-columns:minmax(0,1fr)!important;padding-top:0}
+ header,.rail,.seg,#xrb{display:none!important}
+ main{grid-row:1}#tl{grid-row:2;display:none}#app.tlOpen #tl{display:block}
+ #tbar{grid-row:3;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--line)}
+ .cb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0;touch-action:manipulation}
+ .cb svg{width:20px;height:20px}.cb:disabled{opacity:.35}.cb.on{background:var(--acc);color:#2a0f00;border-color:var(--acc)}.cb.red{color:#ff8a8a}
+ .cbw{border-radius:22px;width:auto;padding:0 14px;display:flex;gap:6px;white-space:nowrap;align-items:center;font:600 13px Sora,sans-serif}
+ #tbar .cm{display:none}#app.cammode #tbar .cm{display:grid}#app.cammode #tbar .cbw.cm{display:flex}#app.cammode #tbar .ed{display:none}
+ #modeSeg{display:flex;position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(20,18,58,.78);border:1px solid var(--line);border-radius:999px;padding:3px;z-index:4;backdrop-filter:blur(10px)}
+ #modeSeg button{border:0;background:transparent;color:var(--mute);font:700 13px Sora,sans-serif;padding:0 16px;min-height:36px;border-radius:999px;cursor:pointer}#modeSeg button.on{background:var(--acc);color:#2a0f00}
+ #miniTl{display:block;position:absolute;left:12px;right:12px;bottom:6px;height:22px;z-index:2;touch-action:none}#miniTl i{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:rgba(20,18,58,.6)}#miniTl b{position:absolute;top:3px;width:4px;height:16px;border-radius:3px;background:var(--acc);margin-left:-2px}
+ #app.tlOpen #miniTl,#app.cammode #miniTl{display:none}
+ #agentBar{display:none;bottom:34px}#app.agentOpen #agentBar{display:flex}
+ #selChip{bottom:34px}#app.agentOpen #selChip{bottom:96px}
+ #toast{top:calc(56px + env(safe-area-inset-top));bottom:auto}
+ #sheet{left:6px;right:6px;bottom:6px;max-height:80%}
+ #camUI{position:absolute;inset:0;background:#000;z-index:3;display:none}#app.cammode #camUI{display:block}
+ #camUI video,#camUI canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ #camMsg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(20,18,58,.85);border-radius:14px;padding:10px 14px;font-size:13px;text-align:center}
+ #camFallback{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:linear-gradient(#1f1d4d,#14123a)}
+ #camFallback.on{display:flex}#camFallback p{max-width:420px;color:var(--mute);margin:0 0 6px}
+ .menu{display:grid;gap:6px}.menu h3{margin:10px 0 2px}.menu .row{margin:0}
+ .vbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.vbtns .btn{padding:0 6px;font-size:13px}.vbtns .btn.on{background:var(--ink);color:var(--bg)}
+}
+@media (max-height:520px) and (orientation:landscape){
+ #tbar{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.cb{width:40px;height:40px}
+ #sheet{left:auto;right:8px;top:8px;bottom:8px;width:min(420px,60%);max-height:none}
+ #dw{max-height:96px}
+}
+@media (max-width:899px) and (orientation:portrait){#tbar .ls{display:none}}
+#tbar .cb.cbw{width:auto;padding:0 16px}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 </head>
@@ -124,6 +158,7 @@ nav{display:none!important}
  <input id="title" value="Window walk" aria-label="Scene title">
  <button class="ib" id="undo" data-i="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
  <button class="ib" id="redo" data-i="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
+ <button class="hb dk" id="hSnd"><span data-i="mic"></span><b>Sounds</b></button>
  <button class="hb dk" id="hScan"><span data-i="scan"></span><b>Scan</b></button>
  <button class="hb dk" id="hRec"><span data-i="video"></span><b>Record</b></button>
  <button class="hb hide" id="hInstall"><span data-i="save"></span><b>Install app</b></button>
@@ -150,6 +185,14 @@ nav{display:none!important}
  <div id="joy" aria-label="Walk"><i></i></div>
  <button class="pill" id="exitIn">Exit inside</button>
  <div id="inBar"><button class="pill" id="inLens">Lens</button><button class="pill" id="inUp" aria-label="Raise camera">Up</button><button class="pill" id="inDn" aria-label="Lower camera">Down</button><button class="pill" id="inPanels">Panels</button><button class="pill" id="inLock">Lock</button><button class="pill" id="inRet" disabled>Return</button><button class="pill" id="inGyro">Gyro</button><button class="pill" id="inRec"><span data-i="rec"></span>Rec</button></div>
+ <div id="modeSeg" role="tablist" aria-label="Mode"><button data-m="edit" class="on">Edit</button><button data-m="camera">Camera</button></div>
+ <div id="miniTl" aria-label="Scrub"><i></i><b></b></div>
+ <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Point the camera at the room. People and objects are recognised live.</div>
+  <div id="camFallback"><h2 style="margin:0">Scan with your camera</h2><p>The live camera is blocked here (it works in the installed web app). Take a photo or a short video instead: the app finds people and objects and puts them in the scene.</p>
+   <label class="btn pri"><span data-i="photo"></span>Take a photo<input type="file" id="fbI" accept="image/*" capture="environment" class="hide"></label>
+   <label class="btn"><span data-i="video"></span>Record a video<input type="file" id="fbV" accept="video/*" capture="environment" class="hide"></label>
+   <button class="btn" id="fbBack">Back to the scene</button></div>
+ </div>
  <div id="toast" role="status"></div>
  <section id="sheet" aria-label="Panel">
   <div class="grip" title="Drag to move this panel" aria-hidden="true"></div>
@@ -201,6 +244,22 @@ nav{display:none!important}
    <canvas id="pv"></canvas>
   </div>
 
+  <div class="pn" id="p-menu"><div class="menu">
+   <input id="mTitle" aria-label="Scene title">
+   <h3>View</h3><div class="vbtns" id="mViews"><button class="btn" data-v="3d">3D</button><button class="btn" data-v="plan">Plan</button><button class="btn" data-v="cam">Camera</button><button class="btn" data-v="inside">Inside</button></div>
+   <h3>Scene</h3>
+   <div class="row"><button class="btn" id="mUndo">Undo</button><button class="btn" id="mRedo">Redo</button><button class="btn" id="mTl">Timeline</button></div>
+   <div class="row"><button class="btn" id="mScan">Scan from a photo or video</button><button class="btn" id="mObj">Selected object</button></div>
+   <div class="row"><button class="btn" id="mSnd">Sounds</button><button class="btn" id="mDir">Director and notes</button><button class="btn" id="mScene">Settings, export, voices</button></div>
+   <div class="row" id="mXr"></div>
+  </div></div>
+  <div class="pn" id="p-snd">
+   <p class="note" id="sndNote"></p>
+   <div class="row" id="sndLib" style="flex-wrap:wrap;gap:6px"></div>
+   <label class="f">Describe a sound<input id="sndText" placeholder="e.g. a door creaks open slowly"></label>
+   <div class="row"><select id="sndDur" aria-label="Length"><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option></select><button class="btn" id="sndTry"><span data-i="play"></span>Listen</button><button class="btn pri" id="sndAdd">Add at playhead</button></div>
+   <h3>In this scene</h3><div class="acts" id="sndList"></div>
+  </div>
   <div class="pn" id="p-scene">
    <label class="f">Length (seconds)<input id="len" type="number" min="1" max="120" step="1"></label>
    <div class="row">
@@ -245,6 +304,20 @@ nav{display:none!important}
  </div>
  <div id="dw"><canvas id="dope"></canvas></div>
 </section>
+<div id="tbar" aria-label="Toolbar">
+ <button class="cb" id="tMenu" data-i="menu" aria-label="Menu"></button>
+ <button class="cb ed" id="tAdd" data-i="add" aria-label="Add"></button>
+ <button class="cb ed" id="tRotL" data-i="rotl" aria-label="Turn left"></button>
+ <button class="cb ed" id="tRotR" data-i="rotr" aria-label="Turn right"></button>
+ <button class="cb ed red" id="tTrash" data-i="trash" aria-label="Delete"></button>
+ <button class="cb ed" id="tUndo" data-i="undo" aria-label="Undo"></button>
+ <button class="cb ed" id="tAgent" data-i="spark" aria-label="Ask the agent"></button>
+ <button class="cb ed" id="tTl" data-i="film" aria-label="Timeline"></button>
+ <button class="cb ed" id="tPlay2" data-i="play" aria-label="Play"></button>
+ <button class="cb cbw cm" id="cScan"><span data-i="scan"></span>Scan room</button>
+ <button class="cb cbw cm" id="cRec"><span data-i="rec"></span>Record people</button>
+ <button class="cb cm" id="cFlip" data-i="flip" aria-label="Switch camera"></button>
+</div>
 <nav>
  <button data-t="dir"><span data-i="spark"></span>Director</button>
  <button data-t="obj"><span data-i="sliders"></span>Selected</button>
@@ -270,7 +343,7 @@ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1
 film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',clap:'<path d="M4 10h16v10H4z"/><path d="m4 10 2-5 14 0-2 5M9 5l-2 5M14 5l-2 5"/>',
 mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
 photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/>',save:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',open:'<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
-glasses:'<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.5 14 5 7M20.5 14 19 7"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',add:'<path d="M12 5v14M5 12h14"/>',rotl:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v4h4"/>',rotr:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 3v4h-4"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',flip:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',glasses:'<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.5 14 5 7M20.5 14 19 7"/>',
 bed:'<path d="M3 19v-9M21 19v-5H3M3 14V9h5a3 3 0 0 1 3 3v2"/>',table:'<path d="M3 9h18M6 9v11M18 9v11"/>',chair:'<path d="M7 3v10h10M7 13v8M17 13v8M7 8h8"/>',
 sofa:'<path d="M4 18v-7a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v7zM6 9V6h12v3"/>',lamp:'<path d="M8 3h8l2 6H6zM12 9v11M8 21h8"/>',wall:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>',
 door:'<path d="M6 21V3h12v18M3 21h18"/><circle cx="15" cy="12" r="1"/>',window:'<rect x="4" y="4" width="16" height="16"/><path d="M12 4v16M4 12h16"/>',
@@ -484,13 +557,13 @@ function setFrame(f){frame=Math.max(0,Math.min(S.end,Math.round(f)));applyFrame(
 // ---------- state, undo, save ----------
 let U=[],RDO=[];const snap=()=>JSON.stringify(S);
 function pushUndo(){U.push(snap());if(U.length>40)U.shift();RDO=[];updUndo()}
-function updUndo(){$('#undo').disabled=!U.length;$('#redo').disabled=!RDO.length}
+function updUndo(){$('#undo').disabled=$('#tUndo').disabled=!U.length;$('#redo').disabled=!RDO.length}
 function load(data,keepSel){const sid=sel&&sel.id;for(const id of[...nodes.keys()])dropNode(id);S=Object.assign(DEF(),data);for(const o of S.objects){o.acts=o.acts||[];makeNode(o)}
  sel=keepSel?S.objects.find(o=>o.id===sid)||null:null;frame=Math.min(frame,S.end);syncScene();applyFrame();drawDope();renderPanel();save()}
 $('#undo').onclick=()=>{if(!U.length)return;RDO.push(snap());load(JSON.parse(U.pop()),true);updUndo()};
 $('#redo').onclick=()=>{if(!RDO.length)return;U.push(snap());load(JSON.parse(RDO.pop()),true);updUndo()};
 let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('space-director-1',snap())}catch(e){try{const c=JSON.parse(snap());c.objects.forEach(o=>o.acts=o.acts.filter(a=>a.a!=='mocap'));localStorage.setItem('space-director-1',JSON.stringify(c));toast('Saved without captured motion (too big for this browser)')}catch(_){}}},400)}
-const DEF=()=>({title:'Untitled scene',fps:24,end:192,room:true,labels:true,cones:true,notes:'',log:[],objects:[]});
+const DEF=()=>({title:'Untitled scene',fps:24,end:192,room:true,labels:true,cones:true,notes:'',log:[],objects:[],sounds:[]});
 function syncScene(){$('#title').value=S.title;room.userData.w1.visible=room.userData.w2.visible=S.room;$('#notes').value=S.notes||'';renderLog()}
 $('#title').onchange=e=>{S.title=e.target.value;save()};$('#notes').oninput=e=>{S.notes=e.target.value;save()};
 
@@ -554,6 +627,7 @@ function drawDope(){if(!S)return;const W=dope.clientWidth||300,rows=S.objects.le
    const lab=a.a==='mocap'?'captured':a.a;if(x1-x0>c.measureText(lab).width+8){c.fillStyle='#2a0f00';c.fillText(lab,x0+5,y+RH/2)}}
   if(o.look){c.fillStyle='rgba(209,79,216,.5)';c.fillRect(fx(0,W),y+RH-5,fx(S.end,W)-fx(0,W),2)}
   for(const k of o.keys){const x=fx(k.f,W),r=o===sel?6:4.5;c.fillStyle=k.f===frame?'#fff':'#ffd166';c.beginPath();c.moveTo(x,y+RH/2-r);c.lineTo(x+r,y+RH/2);c.lineTo(x,y+RH/2+r);c.lineTo(x-r,y+RH/2);c.fill()}});
+ for(const sd of S.sounds||[]){const x=fx(sd.f,W);c.fillStyle='#7ee0ff';c.beginPath();c.moveTo(x-4,RUL-10);c.lineTo(x+4,RUL-10);c.lineTo(x,RUL-3);c.fill()}
  const px=fx(frame,W);c.fillStyle='#ff7a3d';c.fillRect(px-1,0,2,H);c.beginPath();c.moveTo(px-6,0);c.lineTo(px+6,0);c.lineTo(px,8);c.fill();
  panelsDirty=true;const onKey=sel&&sel.keys.some(k=>k.f===frame);$('#tDel').classList.toggle('hide',!onKey)}
 let scrub=null;
@@ -562,9 +636,9 @@ dope.addEventListener('pointerdown',e=>{const r=dope.getBoundingClientRect(),x=e
 dope.addEventListener('pointermove',e=>{if(!scrub||scrub.x<=NW)return;const r=dope.getBoundingClientRect(),x=e.clientX-r.left;if(Math.abs(x-scrub.x)>4)scrub.moved=true;if(scrub.moved)toFrame(x)});
 dope.addEventListener('pointerup',e=>{if(!scrub)return;const o=rowsOf()[scrub.row];if(!scrub.moved&&scrub.row>=0&&o){if(scrub.x<=NW)select(o===sel?null:o);else{const W=dope.clientWidth,k=o.keys.find(k=>Math.abs(fx(k.f,W)-scrub.x)<9);if(k)setFrame(k.f);if(o!==sel)select(o)}}scrub=null});
 function toFrame(x){const W=dope.clientWidth;stop();setFrame((x-NW-8)/(W-NW-18)*S.end)}
-function updateTime(){$('#time').textContent=`${secs(frame).toFixed(2)} / ${+secs(S.end).toFixed(1)} s`}
-function play(){if(playing)return stop();playing=true;if(frame>=S.end)frame=0;t0=performance.now();f0=frame;$('#tPlay').innerHTML=svg('pause');$('#tPlay').setAttribute('aria-label','Pause')}
-function stop(){playing=false;$('#tPlay').innerHTML=svg('play');$('#tPlay').setAttribute('aria-label','Play')}
+function updateTime(){const mb=$('#miniTl b');if(mb)mb.style.left=(frame/Math.max(1,S.end)*100)+'%';$('#time').textContent=`${secs(frame).toFixed(2)} / ${+secs(S.end).toFixed(1)} s`}
+function play(){if(playing)return stop();playing=true;if(frame>=S.end)frame=0;t0=performance.now();f0=frame;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('pause');$('#tPlay').setAttribute('aria-label','Pause')}
+function stop(){playing=false;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('play');$('#tPlay').setAttribute('aria-label','Play')}
 $('#tPlay').onclick=play;$('#tStart').onclick=()=>{stop();setFrame(0)};
 const allKeys=()=>[...new Set((sel?[sel]:S.objects).flatMap(o=>[...o.keys.map(k=>k.f),...(o.acts||[]).flatMap(a=>[a.f0,a.f1])]))].sort((a,b)=>a-b);
 $('#tPrev').onclick=()=>{stop();const k=allKeys().filter(f=>f<frame).pop();setFrame(k??0)};
@@ -575,7 +649,7 @@ $('#tAuto').onclick=()=>{autoKey=!autoKey;$('#tAuto').classList.toggle('on',auto
 new ResizeObserver(()=>drawDope()).observe($('#dw'));
 
 // ---------- sheet & tabs ----------
-let curTab=null;const TT={dir:'Director',obj:'Selected',cap:'Scan the space',scene:'Scene',add:'Add'};
+let curTab=null;const TT={snd:'Sounds',menu:'Menu',dir:'Director',obj:'Selected',cap:'Scan the space',scene:'Scene',add:'Add'};
 function openTab(t){const sh=$('#sheet'),wide=false;if(desk&&view!=='inside'&&(t==='obj'||t==='dir')){$('#p-'+t).scrollIntoView({block:'nearest'});if(t==='dir')$('#ask').focus();return}if(curTab===t&&sh.classList.contains('open')&&!wide){sh.classList.remove('open');curTab=null;markTabs();return}
  curTab=t;$$('.pn').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#shT').textContent=TT[t];sh.classList.add('open');markTabs();renderPanel()}
 function markTabs(){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===curTab));$$('.rail button').forEach(b=>b.classList.toggle('on',curTab==='add'?b.dataset.c===addCat:b.dataset.c==='select'))}
@@ -590,7 +664,7 @@ $('#addGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;cons
  const o=newObj(k,null,x,z,k==='camera'?180:0);if(k==='camera'){o.base.p=[x,1.5,2.8];o.base.r=[0,180,0]}S.objects.push(o);makeNode(o);applyFrame();save();$('#sheet').classList.remove('open');curTab=null;markTabs();select(o);toast(`Added ${o.name} · drag to place it`)};
 
 // ---------- selected panel ----------
-function renderPanel(){if(objShown())renderObj();updChip();if(curTab==='scene')renderScene();drawDope()}
+function renderPanel(){if(objShown())renderObj();updChip();if(curTab==='scene')renderScene();if(curTab==='snd')renderSnd();drawDope()}
 const fmt=v=>(+v).toFixed(2);
 function renderObj(){const p=$('#p-obj');
  const list=`<h3>In the space</h3><div class="items">${rowsOf().map(o=>`<button class="it${o===sel?' on':''}" data-sel="${o.id}"><i style="background:${esc(evalObj(o,frame).c)}"></i>${esc(o.name)}<small>${KIND[o.kind].label}</small></button>`).join('')||'<p class="note">The space is empty. Use the left bar to add people, cameras, set pieces and marks.</p>'}</div>`;
@@ -602,7 +676,7 @@ function renderObj(){const p=$('#p-obj');
  ${isSet?`<h3>Size</h3><div class="c3"><label class="f">Width ×<input type="number" step="0.1" min="0.1" id="oSx"></label><label class="f">Height ×<input type="number" step="0.1" min="0.1" id="oSy"></label><label class="f">Depth ×<input type="number" step="0.1" min="0.1" id="oSz"></label></div>`:''}
  ${isP?`<h3>Scale</h3><input type="number" step="0.05" min="0.3" id="oSu" aria-label="Scale">`:''}
  ${isC?`<h3>Lens</h3><div class="c3"><select id="oLens">${[14,18,24,35,50,85,135].map(m=>`<option ${m==o.lens?'selected':''} value="${m}">${m} mm</option>`).join('')}</select><select id="oLook"><option value="">No follow</option>${S.objects.filter(x=>x!==o&&x.kind!=='camera').map(x=>`<option value="${x.id}" ${x.id===o.look?'selected':''}>Follow ${esc(x.name)}</option>`).join('')}</select><button class="btn" id="oThru">Look through</button></div>`:''}
- ${isP?`<h3>Lines</h3><div class="acts">${(o.lines||[]).map((l,i)=>`<div class="act"><span>${secs(l.f).toFixed(1)} s · “${esc(l.text)}”</span><button class="ib" data-say="${i}" aria-label="Play line">${svg('play')}</button><button class="ib" data-delline="${i}" aria-label="Remove line">${svg('close')}</button></div>`).join('')||'<p class="note">No lines yet.</p>'}</div><div class="row"><input id="lNew" placeholder="What they say at the playhead" style="flex:1"><button class="btn" id="lAdd">Add line</button></div><label class="f">Voice${STANDALONE?' (ElevenLabs voice ID, empty = default)':''}${STANDALONE?`<input id="oVoice" value="${esc(o.voice||'')}" placeholder="e.g. JBFqnCBsd6RMkjVDRZzb">`:`<select id="oVoice"><option value="">Automatic</option>${VOICES.map(v=>`<option ${o.voice===v?'selected':''}>${v}</option>`).join('')}</select>`}</label>`:''}
+ ${isP?`<h3>Lines</h3><div class="acts">${(o.lines||[]).map((l,i)=>`<div class="act"><span>${secs(l.f).toFixed(1)} s · “${esc(l.text)}”</span><button class="ib" data-say="${i}" aria-label="Play line">${svg('play')}</button><button class="ib" data-delline="${i}" aria-label="Remove line">${svg('close')}</button></div>`).join('')||'<p class="note">No lines yet.</p>'}</div><div class="row"><input id="lNew" placeholder="What they say at the playhead" style="flex:1"><button class="btn" id="lAdd">Add line</button></div><label class="f">Voice${STANDALONE?' (ElevenLabs)':''}${STANDALONE?`<select id="oVoice"><option value="">Automatic (${EL_V[hash(o.id)%EL_V.length][0]})</option>${EL_V.map(v=>`<option value="${v[1]}" ${o.voice===v[1]?'selected':''}>${v[0]}, ${v[2]}</option>`).join('')}${o.voice&&!EL_V.some(v=>v[1]===o.voice)?`<option value="${esc(o.voice)}" selected>Custom ${esc(o.voice)}</option>`:''}</select>`:`<select id="oVoice"><option value="">Automatic</option>${VOICES.map(v=>`<option ${o.voice===v?'selected':''}>${v}</option>`).join('')}</select>`}</label>`:''}
  ${isP?`<h3>Actions</h3><div class="acts">${(o.acts||[]).map((a,i)=>`<div class="act"><span>${a.a==='mocap'?'Captured motion':a.a[0].toUpperCase()+a.a.slice(1)} · ${secs(a.f0).toFixed(1)}–${secs(a.f1).toFixed(1)} s</span><button class="ib" data-delact="${i}" aria-label="Remove action">${svg('close')}</button></div>`).join('')||'<p class="note">No actions yet. The actor stands idle.</p>'}</div>
  <div class="c3"><select id="aNew">${ACTIONS.filter(a=>a!=='idle').map(a=>`<option>${a}</option>`).join('')}</select><select id="aDur">${[1,2,3,4,6].map(s=>`<option value="${s}" ${s===2?'selected':''}>${s} s</option>`).join('')}</select><button class="btn" id="aAdd">Add at playhead</button></div>`:''}
  <h3>Motion</h3><div class="row"><select id="oEase" style="flex:1"><option value="smooth">Smooth moves</option><option value="linear">Constant speed</option><option value="step">Jump cut</option></select><span class="note">${o.keys.length} keys</span></div>
@@ -657,13 +731,55 @@ async function eleven(text,voice){const key=LS('sd-el-key');const vid=voice&&voi
  const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_128`,{method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:LS('sd-el-model')||'eleven_multilingual_v2'})});
  if(!r.ok)throw new Error('ElevenLabs '+r.status);const u=URL.createObjectURL(await r.blob());elCache.set(ck,u);return u}
 async function speakLine(o,text){try{
- if(STANDALONE&&LS('sd-el-key')){const u=await eleven(text,o&&o.voice);const a=new Audio(u);const ctx=audioOut();if(ctx){try{if(ctx.state==='suspended')ctx.resume();const src=ctx.createMediaElementSource(a);src.connect(ctx.destination);src.connect(ADEST)}catch(_){}}await a.play();return}
+ if(STANDALONE&&LS('sd-el-key')){const u=await eleven(text,(o&&o.voice)||LS('sd-el-voice')||(o?EL_V[hash(o.id)%EL_V.length][1]:null));const a=new Audio(u);const ctx=audioOut();if(ctx){try{if(ctx.state==='suspended')ctx.resume();const src=ctx.createMediaElementSource(a);src.connect(ctx.destination);src.connect(ADEST)}catch(_){}}await a.play();return}
  if(tts){const v=o&&VOICES.includes(o.voice)?o.voice:o?VOICES[hash(o.id)%4]:undefined;await tts.speak(text,{voice:v,language:'en'});return}
  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const vs=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));if(vs.length&&o)u.voice=vs[hash(o.id)%vs.length];speechSynthesis.speak(u)}}
  catch(e){console.warn(e);toast(String(e.message||e.code||'Voice failed'))}}
-function fireLines(a,b){if(b<=a)return;for(const o of S.objects)for(const l of o.lines||[])if(l.f>a&&l.f<=b)speakLine(o,l.text);if(a<0)for(const o of S.objects)for(const l of o.lines||[])if(l.f===0)speakLine(o,l.text)}
+function fireLines(a,b){if(b<=a)return;fireSfx(a,b);for(const o of S.objects)for(const l of o.lines||[])if(l.f>a&&l.f<=b)speakLine(o,l.text);if(a<0)for(const o of S.objects)for(const l of o.lines||[])if(l.f===0)speakLine(o,l.text)}
 function addLine(o,f,text){o.lines=o.lines||[];text=String(text).slice(0,600);o.lines.push({f,text});const dur=Math.max(1.2,text.split(/\s+/).length/2.6);const f1=f+Math.round(dur*S.fps);
  if(o.kind==='person'&&!o.acts.some(a=>a.a!=='mocap'&&a.f0<=f&&a.f1>=f1))o.acts.push({a:'talk',f0:f,f1});S.end=Math.max(S.end,f1+6)}
+// ---------- sound effects: ElevenLabs sound generation, simple built-in sounds as a fallback ----------
+const SFX_LIB=['Door slams','Footsteps on wood','Knock on the door','Applause','Phone ringing','Rain on a window','Thunder','Whoosh','Car passing by','Crowd murmur','Glass breaks','Dog barks'];
+const EL_V=[['George','JBFqnCBsd6RMkjVDRZzb','warm British storyteller'],['Sarah','EXAVITQu4vr4xnSDxMaL','mature, reassuring'],['Roger','CwhRBWXzGAHq8TQ4Fs69','laid-back, casual'],['Laura','FGY2WhTYpPnrIDTdsKH5','enthusiast, quirky'],['Charlie','IKne3meq5aSn9XLyUdCD','deep Australian'],['Alice','Xb7hH8MSUJpSbSDYk0k2','clear educator'],['Callum','N2lVS1w4EtoT3dr4eOWO','husky trickster'],['Matilda','XrExE9yKIg1WjnnlVkGX','knowledgeable'],['Liam','TX3LPdDkhwxa5Th6Aimk','energetic creator'],['Jessica','cgSgspJ2msm6clMCkdW9','playful, bright'],['Brian','nPczCjzI2devNBz1zQrb','deep, comforting'],['Harry','SOYHLrjzK2X1ezoPC6cr','fierce warrior'],['River','SAz9YHcvj6GT2YYXdXww','relaxed, neutral'],['Eric','cjVigY5qzO86Huf0OWal','smooth, trustworthy'],['Will','bIHbv24MWmeRgasZH58o','relaxed optimist'],['Chris','iP95p4xoKVk53GoZ742B','charming']];
+const elOn=()=>STANDALONE&&!!LS('sd-el-key');
+const sfxCache=new Map();let sfxDBp=null;
+function sfxDB(){return sfxDBp||(sfxDBp=new Promise(res=>{try{const q=indexedDB.open('vision-sfx',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(_){res(null)}}))}
+async function idbGet(k){const db=await sfxDB();if(!db)return null;return new Promise(r=>{try{const t=db.transaction('a').objectStore('a').get(k);t.onsuccess=()=>r(t.result||null);t.onerror=()=>r(null)}catch(_){r(null)}})}
+async function idbPut(k,v){const db=await sfxDB();if(db)try{db.transaction('a','readwrite').objectStore('a').put(v,k)}catch(_){}}
+async function elSfx(text,dur){const k=text+'|'+dur;let b=await idbGet(k);if(b)return b;
+ const go=body=>fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':LS('sd-el-key'),'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify(body)});
+ const body={text,duration_seconds:Math.max(.5,Math.min(30,+dur||2)),prompt_influence:.5,model_id:'eleven_text_to_sound_v3'};let r=await go(body);
+ if(!r.ok&&(r.status===400||r.status===422)){delete body.model_id;r=await go(body)}if(!r.ok)throw new Error('ElevenLabs sound '+r.status);b=await r.blob();idbPut(k,b);return b}
+function synth(ctx,text,dur){const t=text.toLowerCase(),sr=ctx.sampleRate,D=Math.max(.3,Math.min(8,+dur||1.5)),n=Math.floor(sr*D),buf=ctx.createBuffer(1,n,sr),x=buf.getChannelData(0),rnd=()=>Math.random()*2-1;
+ const hit=(at,len,f,amp,noise,lpk=.15)=>{const s0=Math.floor(at*sr),L=Math.floor(len*sr);let lp=0;for(let i=0;i<L&&s0+i<n;i++){const e=Math.exp(-i/(L/5));lp+=(rnd()-lp)*lpk;x[s0+i]+=amp*e*((noise?lp*2:0)+(f?Math.sin(2*Math.PI*f*i/sr):0))}};
+ if(/knock/.test(t))[0,.22,.44].forEach(a=>hit(a,.12,110,.9,1));
+ else if(/step|walk|run/.test(t))for(let a=0;a<D-.1;a+=.48)hit(a,.12,75,.7,1,.08);
+ else if(/door|slam|bang|hit|punch/.test(t))hit(0,.7,55,1,1,.1);
+ else if(/clap|applause|cheer/.test(t))for(let i=0;i<D*30;i++)hit(Math.random()*(D-.05),.05,0,.3,1,.9);
+ else if(/ring|phone|bell|ding|alarm/.test(t))for(let a=0;a<D;a+=1.4)for(let k=0;k<.6&&a+k<D;k+=.05)hit(a+k,.05,k*20%2<1?1200:1500,.35,0);
+ else if(/rain|water|shower/.test(t)){let lp=0;for(let i=0;i<n;i++){lp+=(rnd()-lp)*.5;x[i]=lp*.3}for(let i=0;i<D*40;i++)hit(Math.random()*D,.02,0,.25,1,.9)}
+ else if(/thunder|explo|boom|rumble/.test(t)){let lp=0;for(let i=0;i<n;i++){lp+=(rnd()-lp)*.02;x[i]=lp*4*Math.exp(-i/(n/3))}}
+ else if(/glass|break|shatter|crash/.test(t))for(let i=0;i<40;i++)hit(Math.random()*.5,.18,2000+Math.random()*5000,.2,i%3===0,.9);
+ else if(/bark|dog/.test(t))[0,.35].forEach(a=>{hit(a,.16,420,.6,1,.3);hit(a,.16,620,.3,0)});
+ else if(/car|engine|traffic/.test(t)){for(let i=0;i<n;i++){const p=i/n,f=90+40*Math.sin(Math.PI*p);x[i]=(Math.sin(2*Math.PI*f*i/sr)*.5+rnd()*.15)*Math.sin(Math.PI*p)}}
+ else if(/crowd|murmur|people|talk/.test(t)){let lp=0;for(let i=0;i<n;i++){lp+=(rnd()-lp)*.06;x[i]=lp*1.5*(.7+.3*Math.sin(i/sr*7))}}
+ else{let lp=0;for(let i=0;i<n;i++){const p=i/n;lp+=(rnd()-lp)*(.01+.25*Math.sin(Math.PI*p));x[i]=lp*Math.sin(Math.PI*p)*1.5}}
+ let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(x[i]));if(pk>0)for(let i=0;i<n;i++)x[i]*=.85/pk;return buf}
+async function sfxBuffer(s){const ctx=audioOut();const k=(elOn()?'el|':'syn|')+s.text+'|'+s.dur;if(sfxCache.has(k))return sfxCache.get(k);let buf=null;
+ if(elOn()){try{buf=await ctx.decodeAudioData(await(await elSfx(s.text,s.dur)).arrayBuffer())}catch(e){console.warn(e);toast(String(e.message||e))}}
+ if(!buf)buf=synth(ctx,s.text,s.dur);sfxCache.set(k,buf);return buf}
+async function playSfx(s){const ctx=audioOut();if(!ctx)return;if(ctx.state==='suspended')ctx.resume();const buf=await sfxBuffer(s);const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buf;g.gain.value=s.vol??.9;src.connect(g);g.connect(ctx.destination);if(ADEST)g.connect(ADEST);src.start()}
+function fireSfx(a,b){for(const s of S.sounds||[])if(s.f>a&&s.f<=b)playSfx(s)}
+function addSound(f,text,dur){S.sounds=S.sounds||[];text=String(text).trim().slice(0,200);if(!text)return null;const s={id:uid(),f,text,dur:Math.max(.5,Math.min(30,+dur||2))};S.sounds.push(s);S.sounds.sort((a,b)=>a.f-b.f);S.end=Math.max(S.end,f+Math.round(s.dur*S.fps));if(elOn())sfxBuffer(s).catch(()=>{});return s}
+function renderSnd(){$('#sndNote').textContent=elOn()?'Sounds are made by ElevenLabs from your description and saved in this browser. Each new sound uses ElevenLabs credits.':STANDALONE?'Without an ElevenLabs key the app plays simple built-in sounds. Add your key in Settings to make real sounds from any description.':'Inside Claude the app plays simple built-in sounds. In the web app with an ElevenLabs key, any description becomes a real sound.';
+ $('#sndLib').innerHTML=SFX_LIB.map(t=>`<button class="pill" data-lib="${esc(t)}">${esc(t)}</button>`).join('');
+ $('#sndList').innerHTML=(S.sounds||[]).map((s,i)=>`<div class="act"><span>${secs(s.f).toFixed(1)} s · ${esc(s.text)} (${s.dur} s)</span><button class="ib" data-sp="${i}" aria-label="Play sound">${svg('play')}</button><button class="ib" data-sdel="${i}" aria-label="Remove sound">${svg('close')}</button></div>`).join('')||'<p class="note">No sounds yet. Pick one above or describe your own, then add it at the playhead.</p>'}
+$('#p-snd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lib){$('#sndText').value=b.dataset.lib;playSfx({text:b.dataset.lib,dur:+$('#sndDur').value});return}
+ if(b.dataset.sp){playSfx(S.sounds[+b.dataset.sp]);return}
+ if(b.dataset.sdel){pushUndo();S.sounds.splice(+b.dataset.sdel,1);save();renderSnd();drawDope();return}
+ if(b.id==='sndTry'){const t=$('#sndText').value.trim();if(t)playSfx({text:t,dur:+$('#sndDur').value});return}
+ if(b.id==='sndAdd'){const t=$('#sndText').value.trim();if(!t)return toast('Describe a sound first');pushUndo();addSound(frame,t,+$('#sndDur').value);save();renderSnd();drawDope();toast(`Sound at ${secs(frame).toFixed(1)} s`)}});
 // ---------- director agent ----------
 let sample=null;function dirNote(){$('#dirState').textContent=!sample?'Offline director: understands simple lines like “Mara walks to the window and waves”.':(STANDALONE&&!LS('sd-api-key'))?'Add your Anthropic API key in Scene for the AI director. Until then it uses the offline director.':''}
 use('sample').then(s=>{sample=s;dirNote()});
@@ -674,7 +790,7 @@ $('#mic').onclick=()=>{if(!dict)return;if($('#mic').classList.contains('on')){di
 const CHIPS=['Mara walks to the window, then waves','Leo enters from the door and sits on the chair','Cam A follows Mara with a 50 mm lens','Add a sofa against the back wall','Everyone dances for 3 seconds','Put a close-up camera on Leo'];
 $('#chips').innerHTML=CHIPS.map(c=>`<button class="chip">${esc(c)}</button>`).join('');$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b){$('#ask').value=b.textContent;$('#ask').focus()}};
 function sceneText(){return S.objects.map(o=>{const st=evalObj(o,frame);let x=`- ${o.name} (${o.kind}) x=${st.p[0].toFixed(1)} z=${st.p[2].toFixed(1)} turn=${Math.round(st.r[1])}`;if(o.kind==='camera')x+=` y=${st.p[1].toFixed(1)} lens=${o.lens}mm${o.look?' follows '+(S.objects.find(t=>t.id===o.look)||{}).name:''}`;if(o.acts.length)x+=` actions: ${o.acts.map(a=>`${a.a} ${secs(a.f0).toFixed(1)}-${secs(a.f1).toFixed(1)}s`).join(', ')}`;return x}).join('\n')||'(empty)'}
-function dirPrompt(text){return`You are the assistant director inside "Space Director", a simple 3D blocking and previz tool. Turn the director's instruction into JSON edits for the scene. Reply with one JSON object only, no prose, no code fences.
+function dirPrompt(text){return`You are the assistant director inside "Vision", a simple 3D blocking and previz tool. Turn the director's instruction into JSON edits for the scene. Reply with one JSON object only, no prose, no code fences.
 World: meters. Floor y=0, x to the right, z toward the front (viewer), y up. The room floor spans x -4..4 and z -3..3; back wall at z=-3, left wall at x=-4. "turn" is degrees around Y: 0 faces the front (+z), 90 faces +x, -90 faces -x, 180 faces the back wall.
 Times are in seconds. Scene length: ${secs(S.end).toFixed(1)} s. Playhead: ${secs(frame).toFixed(1)} s (start new action here unless the instruction says otherwise).
 Kinds: person, camera, mark, bed, table, chair, sofa, lamp, plant, door, window, wall, box, sphere, cylinder, cone.
@@ -690,6 +806,7 @@ JSON schema (every key optional):
 "acts":[{"name":"","action":"walk","t0":0,"t1":2}],
 "cameras":[{"name":"","follow":"name or null","lens":50}],
 "lines":[{"name":"","t0":0,"text":"what the actor says out loud"}],
+"sounds":[{"t0":0,"text":"short sound effect description, e.g. a door slams","dur":1.5}],
 "set":[{"name":"","t":0,"x":0,"z":0,"y":0,"turn":0,"color":"#rrggbb"}]}
 Rules: a person going somewhere needs a move (they face where they go automatically; add walk or run over the same time, or the app adds walk). Chain events so they read like a shot. Cameras sit at y about 1.5, 2-5 m from the subject, turned to face it, or use follow. Keep things in the room unless asked. Use existing names exactly; new names are short like "Mara", "Cam B", "Sofa 1". Doors and windows go against walls (z about -2.95 for the back wall with turn 0, x about -3.95 for the left wall with turn 90). Set "length" if the action runs past the end. Sit needs the person moved onto the chair or sofa first. Use "lines" when an actor speaks; write the actual words, short and natural, in the language the director uses for dialogue.
 Instruction: ${JSON.stringify(text)}`}
@@ -711,6 +828,7 @@ function applyPlan(J){pushUndo();let maxF=S.end;const added=[];
   if(m.turn!=null)b.r[1]=unwrap(a.r[1],+m.turn);setKey(o,f0,a);setKey(o,f1,b);maxF=Math.max(maxF,f1);
   if(o.kind==='person'&&to&&!(J.acts||[]).some(x=>byName(x.name)===o&&F(x.t0)<f1&&F(x.t1)>f0)&&!o.acts.some(x=>x.f0<f1&&x.f1>f0)){const sp=Math.hypot(b.p[0]-a.p[0],b.p[2]-a.p[2])/secs(f1-f0);o.acts.push({a:sp>2.6?'run':'walk',f0,f1})}}
  for(const l of J.lines||[]){const o=byName(l.name);if(o&&l.text)addLine(o,F(l.t0),l.text)}
+ for(const x of J.sounds||[])if(x&&x.text)addSound(F(x.t0),x.text,+x.dur||2);
  for(const x of J.acts||[]){const o=byName(x.name);if(!o||o.kind!=='person'||!PROC[x.action])continue;const f0=F(x.t0),f1=Math.max(f0+6,F(x.t1??(+x.t0+2)));o.acts=o.acts.filter(a=>!(a.f0>=f0&&a.f1<=f1));o.acts.push({a:x.action,f0,f1});maxF=Math.max(maxF,f1)}
  for(const c of J.cameras||[]){const o=byName(c.name);if(!o||o.kind!=='camera')continue;if('follow'in c){const t=c.follow?byName(c.follow):null;o.look=t?t.id:null}if(+c.lens)o.lens=Math.max(8,Math.min(300,+c.lens))}
  if(+J.length)maxF=Math.max(maxF,F(J.length));S.end=Math.max(S.end,maxF);
@@ -724,6 +842,7 @@ function offline(text){const J={add:[],moves:[],acts:[],cameras:[],say:''};const
   if(m=c.match(/^(?:add|put|place|create)\s+(?:a|an|one|another|the)?\s*(?:(close[- ]?up|wide)\s+)?(\w+)(?:\s+(?:named|called)\s+(\w+))?/)){const kind=SYN[m[2]];if(!kind)continue;const nm=m[3]?m[3][0].toUpperCase()+m[3].slice(1):null;
    const a={kind,name:nm,x:(Math.random()*4-2),z:(Math.random()*2-1),turn:0};if(/back wall/.test(c)){a.z=-2.5}if(kind==='camera'){a.z=3;a.turn=180;a.y=1.5;a.lens=m[1]&&m[1].startsWith('close')?85:m[1]==='wide'?24:35;const on=c.match(/on (\w+)/);if(on){const t=byName(on[1]);if(t){const st=evalObj(t,frame);a.x=st.p[0];a.z=st.p[2]+(a.lens>50?1.6:3.5);J.cameras.push({name:'__new',follow:t.name})}}}
    if(kind==='door'||kind==='window'){a.z=-2.95;a.x=kind==='door'?-2.5:1.5}J.add.push(a);said.push('added a '+KIND[kind].label.toLowerCase());continue}
+  if(m=c.match(/^(?:add\s+|play\s+)?(?:a\s+|the\s+)?(?:sound|sfx|noise)\s+(?:of\s+)?(?:a\s+|the\s+)?(.+?)(?:\s+(?:at|after)\s+(\d+(?:\.\d+)?)\s*(?:s|sec|seconds?))?$/)){(J.sounds=J.sounds||[]).push({t0:m[2]!=null?+m[2]:(last&&cur[last])??t0,text:m[1],dur:2});said.push('added the sound of '+m[1]);continue}
   if(m=c.match(/^(.+?)\s+follows?\s+(\w+)(?:.*?(\d+)\s*mm)?/)){J.cameras.push({name:m[1].replace(/^the /,''),follow:m[2],lens:m[3]?+m[3]:undefined});said.push(m[1]+' follows '+m[2]);continue}
   if(m=cRaw.match(/^(.+?)\s+(?:says|said|asks|shouts|whispers)\s*[:,]?\s*["“']?(.+?)["”']?$/i)){const o=byName(m[1].replace(/^the /i,''));if(o){const t=cur[o.name]??t0;(J.lines=J.lines||[]).push({name:o.name,t0:t,text:m[2]});cur[o.name]=t+Math.max(1.2,m[2].split(/\s+/).length/2.6);last=o.name;said.push(o.name+' speaks');continue}}
   const words=c.split(/\s+/);let who=null,vi=-1;for(let i=0;i<words.length;i++)if(VERB[words[i]]){vi=i;who=words.slice(0,i).join(' ');break}
@@ -982,7 +1101,7 @@ $('#inRec').onclick=async()=>{const b=$('#inRec');
  liveRec=r;r.start();b.classList.add('on');b.lastChild.textContent='Stop';stop();setFrame(0);play();toast('Recording your camera move. Walk and look around, then Stop.')};window.__sd={panels,camI};
 
 // ---------- app shell: desktop (inspector + agent docked) / phone (agent bar + chip) ----------
-let desk=false;const objShown=()=>desk||curTab==='obj';const mq=matchMedia('(min-width:900px)');
+let desk=false;const objShown=()=>desk||curTab==='obj';const mq=matchMedia('(min-width:900px) and (min-height:521px)');
 function shell(){desk=mq.matches;const side=$('#side'),sh=$('#sheet');
  if(desk){side.append($('#p-obj'),$('#p-dir'));if(curTab==='obj'||curTab==='dir'){sh.classList.remove('open');curTab=null}}
  else{sh.insertBefore($('#p-obj'),$('#p-cap'));sh.insertBefore($('#p-dir'),$('#p-obj'))}
@@ -993,13 +1112,69 @@ $('#selEdit').onclick=()=>openTab('obj');$('#selX').innerHTML=svg('close');$('#s
 $('#agentBar').onsubmit=e=>{e.preventDefault();const v=$('#quick').value.trim();if(!v){openTab('dir');return}$('#ask').value=v;$('#quick').value='';$('#go').click()};
 $('#quick').addEventListener('focus',()=>{if(curTab&&curTab!=='dir'){$('#sheet').classList.remove('open');curTab=null;markTabs()}});
 use('dictation').then(d=>{if(!d)return;$('#qMic').classList.remove('hide');$('#qMic').onclick=()=>{openTab('dir');$('#mic').click()}});
-$('#hScan').onclick=()=>openTab('cap');$('#hScene').onclick=()=>openTab('scene');$('#hRec').onclick=()=>$('#exV').click();
+$('#hScan').onclick=()=>openTab('cap');$('#hSnd').onclick=()=>openTab('snd');$('#hScene').onclick=()=>openTab('scene');$('#hRec').onclick=()=>$('#exV').click();
 use('desktop').then(async d=>{try{if(!d||!d.install||d.fs)return;const st=await d.install.state();const b=$('#hInstall');if(st==='available'){b.classList.remove('hide');b.onclick=()=>d.install.request().catch(()=>{})}else if(st==='installed'&&d.install.open){b.classList.remove('hide');b.lastChild.textContent='Open app';b.onclick=()=>d.install.open()}}catch(_){}});
 if(STANDALONE){$('#aiBox').classList.remove('hide');$('#apiKey').value=LS('sd-api-key')||'';$('#apiModel').value=LS('sd-model')||'claude-opus-5-5';
  $('#apiSave').onclick=()=>{const k=$('#apiKey').value.trim();LS('sd-api-key',k||null);dirNote();toast(k?'API key saved in this browser':'API key removed')};$('#apiModel').onchange=e=>LS('sd-model',e.target.value);
  $('#elKey').value=LS('sd-el-key')||'';$('#elVoice').value=LS('sd-el-voice')||'';$('#elModel').value=LS('sd-el-model')||'';$('#spk').checked=LS('sd-speak')==='1';
  $('#elSave').onclick=()=>{LS('sd-el-key',$('#elKey').value.trim()||null);LS('sd-el-voice',$('#elVoice').value.trim()||null);LS('sd-el-model',$('#elModel').value.trim()||null);toast('Voice settings saved in this browser')};
  $('#spk').onchange=e=>LS('sd-speak',e.target.checked?'1':null);$('#elTest').onclick=()=>speakLine(null,'Quiet on set. Rolling. And action!')}
+// ---------- phone shell: bottom toolbar, Edit/Camera mode, menu ----------
+const app=$('#app');const fit=()=>requestAnimationFrame(()=>{resize();drawDope()});
+function closeSheet(){$('#sheet').classList.remove('open');curTab=null;markTabs()}
+function markViews(){$$('#mViews [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
+$('#tMenu').onclick=()=>{$('#mTitle').value=S.title||'';markViews();
+ $('#mXr').innerHTML=xrModes.length?'<button class="btn pri" data-xr="1">Glasses: life size</button><button class="btn" data-xr="0.12">Glasses: tabletop</button>':'';openTab('menu')};
+$('#mXr').onclick=e=>{const b=e.target.closest('[data-xr]');if(b){closeSheet();enterXR(+b.dataset.xr)}};
+$('#mTitle').oninput=e=>{S.title=e.target.value;$('#title').value=S.title;save()};
+$('#mViews').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;closeSheet();setView(b.dataset.v);markViews()};
+$('#mUndo').onclick=()=>$('#undo').click();$('#mRedo').onclick=()=>$('#redo').click();
+$('#mTl').onclick=()=>{closeSheet();togTl()};$('#mScan').onclick=()=>openTab('cap');$('#mObj').onclick=()=>openTab('obj');$('#mDir').onclick=()=>openTab('dir');$('#mSnd').onclick=()=>openTab('snd');$('#mScene').onclick=()=>openTab('scene');
+const CATS={people:'People',cameras:'Cameras',set:'Set pieces',marks:'Marks'};
+$('#tAdd').onclick=()=>{if(curTab==='add'){closeSheet();return}$('#addGrid').innerHTML=Object.keys(CATS).map(c=>`<h3 style="grid-column:1/-1;margin:8px 0 0">${CATS[c]}</h3>`+Object.keys(KIND).filter(k=>KIND[k].cat===c).map(k=>`<button class="tile" data-k="${k}">${svg(k==='person'?'person':k==='camera'?'cam':k)}${KIND[k].label}</button>`).join('')).join('');
+ $('#addNote').textContent='Tap to place it, then drag it where you want.';TT.add='Add';openTab('add')};
+let rotT=null;function rot(d,first){if(!sel)return toast('Tap something first');if(first)pushUndo();const st=cl(evalObj(sel,frame));st.r[1]=Math.round(st.r[1]+d);writeState(sel,st);applyFrame();drawDope();save();fillVals()}
+for(const[id,d]of[['#tRotL',15],['#tRotR',-15]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();rot(d,true);if(!sel)return;clearInterval(rotT);const t0=Date.now();rotT=setInterval(()=>{if(Date.now()-t0>350)rot(d/3)},60)});
+ for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearInterval(rotT))}
+$('#tTrash').onclick=()=>{if(!sel)return toast('Tap something first');const nm=sel.name;pushUndo();const id=sel.id;S.objects=S.objects.filter(o=>o.id!==id);S.objects.forEach(o=>{if(o.look===id)o.look=null});dropNode(id);sel=null;applyFrame();save();renderPanel();if(view==='cam'&&!camObj())setView('3d');toast(`Deleted ${nm} · Undo brings it back`)};
+$('#tUndo').onclick=()=>$('#undo').click();
+$('#tAgent').onclick=()=>{const on=!app.classList.contains('agentOpen');app.classList.toggle('agentOpen',on);$('#tAgent').classList.toggle('on',on);if(on){closeSheet();$('#quick').focus()}};
+function togTl(){const on=!app.classList.contains('tlOpen');app.classList.toggle('tlOpen',on);$('#tTl').classList.toggle('on',on);fit()}
+$('#tTl').onclick=togTl;$('#tPlay2').onclick=play;
+// mini scrubber
+const mini=$('#miniTl');let miniDrag=false;const miniTo=e=>{const r=mini.getBoundingClientRect();stop();setFrame((e.clientX-r.left)/r.width*S.end)};
+mini.addEventListener('pointerdown',e=>{miniDrag=true;mini.setPointerCapture(e.pointerId);miniTo(e)});mini.addEventListener('pointermove',e=>{if(miniDrag)miniTo(e)});mini.addEventListener('pointerup',()=>miniDrag=false);
+// ---- Camera mode: live scan of the room into the scene ----
+let CM=null,CMf='environment';const camV=$('#camV'),camC=$('#camC'),cctx=camC.getContext('2d');
+$$('#modeSeg button').forEach(b=>b.onclick=()=>camMode(b.dataset.m==='camera'));
+function camMode(on){if(on&&view==='inside')setView('3d');app.classList.toggle('cammode',on);$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===(on?'camera':'edit')));
+ if(!on){camStop();fit();return}closeSheet();app.classList.remove('agentOpen');$('#tAgent').classList.remove('on');stop();camStart()}
+function camStop(){if(CM){cancelAnimationFrame(CM.raf);CM.stream&&CM.stream.getTracks().forEach(t=>t.stop());CM=null}camV.srcObject=null;cctx.clearRect(0,0,camC.width,camC.height);recBtn(false)}
+function recBtn(on){const b=$('#cRec');b.classList.toggle('on',on);b.lastChild.textContent=on?'Stop':'Record people'}
+async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remove('on');const me={};CM=me;
+ let stream;try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CMf,width:{ideal:1280}},audio:false})}catch(e){if(CM===me){CM=null;fb.classList.add('on')}return}
+ if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
+ $('#camMsg').textContent='Loading the detectors…';
+ try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){$('#camMsg').textContent='The detector could not start in this browser.';return}
+ if(CM!==me)return;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Record people captures how they move.';
+ me.dets=[];me.lastT=0;me.lastOD=0;
+ const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec,step=1000/(rec?S.fps:15);if(t-me.lastT<step)return;me.lastT=t;
+  let r;try{r=me.L.detectForVideo(camV,t)}catch(_){return}me.r=r;me.W=W;me.H=H;
+  if(t-me.lastOD>700&&!rec){me.lastOD=t;try{me.dets=scanObjects(camV,W,H)}catch(_){}}
+  if(rec){trackFrame(rec.tracks,r,rec.i,+$('#capN').value,W,H);rec.i++;$('#cRec').lastChild.textContent=`Stop ${(rec.i/S.fps).toFixed(1)} s`;if(rec.i>=S.fps*60)$('#cRec').click()}
+  const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=Math.max(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
+  cctx.lineWidth=3;cctx.font='600 14px Sora,sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
+  (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
+  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room places them; Record people captures movement.`};
+ me.raf=requestAnimationFrame(loop)}
+$('#cScan').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
+ const tracks=[];trackFrame(tracks,CM.r,0,+$('#capN').value,CM.W,CM.H);const objs=placeObjects(CM.dets,CM.W,CM.H);camMode(false);finish(tracks,1,false,objs);toast(`Scanned: ${tracks.length} people, ${objs.length} objects`)};
+$('#cRec').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbV').click();else toast('Wait for the camera to start');return}
+ if(!CM.rec){CM.rec={tracks:[],i:0};CM.recObjs=placeObjects(CM.dets,CM.W,CM.H);recBtn(true);return}
+ const{tracks,i}=CM.rec,objs=CM.recObjs;camMode(false);if(i){fillTracks(tracks,i);finish(tracks,i,true,objs);setFrame(0);play()}};
+$('#cFlip').onclick=()=>{CMf=CMf==='environment'?'user':'environment';if(app.classList.contains('cammode'))camStart()};
+for(const[id,v]of[['#fbI',false],['#fbV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v)};
+$('#fbBack').onclick=()=>camMode(false);
 // ---------- boot ----------
 let saved=null;try{saved=JSON.parse(localStorage.getItem('space-director-1')||'null')}catch(_){}
 S=DEF();load(saved&&Array.isArray(saved.objects)?saved:demo());updUndo();
