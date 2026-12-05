@@ -30,7 +30,9 @@ The live camera, motion sensors and install prompts need **HTTPS**. GitHub Pages
 
 ## Record people
 
-In Camera mode, tap **Record people**, perform the take, then tap **Stop**.
+Choose **Record webcam** on desktop or **Record camera** on a phone.
+Allow camera access, choose **Start recording**, perform the take, then choose
+**Stop**.
 Keep the camera steady and the performer's feet in frame. **Settings → Scene
 Pool** shows the take's analysis, including coverage and cues such as turns,
 raised arms, a lowered stance or tracking gaps. Vision then adds the captured

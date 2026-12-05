@@ -262,6 +262,7 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
  <button class="hb dk" id="hAgent" title="Show or hide the agent"><span data-i="spark"></span><b>Agent</b></button>
  <button class="hb dk" id="hSnd"><span data-i="mic"></span><b>Sounds</b></button>
  <button class="hb dk" id="hScan"><span data-i="scan"></span><b>Scan</b></button>
+ <button class="hb dk" id="hWebcam"><span data-i="rec"></span><b>Record webcam</b></button>
  <button class="hb dk" id="hRec"><span data-i="video"></span><b>Export video</b></button>
  <button class="hb hide" id="hInstall"><span data-i="save"></span><b>Install app</b></button>
  <button class="hb" id="hScene" aria-label="Scene settings"><span data-i="sliders"></span><b>Scene</b></button>
@@ -288,11 +289,11 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
  <button class="pill" id="exitIn">Exit inside</button>
  <div id="inBar"><button class="pill" id="inLens">Lens</button><button class="pill" id="inUp" aria-label="Raise camera">Up</button><button class="pill" id="inDn" aria-label="Lower camera">Down</button><button class="pill" id="inPanels">Panels</button><button class="pill" id="inLock">Lock</button><button class="pill" id="inRet" disabled>Return</button><button class="pill" id="inGyro">Gyro</button><button class="pill" id="inRec"><span data-i="rec"></span>Rec</button></div>
  <div id="recBadge"><i></i>REC · drag anything to record its move · tap ● to stop</div>
- <div id="modeSeg" role="tablist" aria-label="Mode"><button data-m="edit" class="on">Edit</button><button data-m="camera">Camera</button></div>
+ <div id="modeSeg" role="tablist" aria-label="Mode"><button data-m="edit" class="on">Edit</button><button data-m="camera">Record camera</button></div>
  <div id="miniTl" aria-label="Scrub"><i></i><b></b></div>
  <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Point the camera at the room. People and objects are recognised live.</div>
   <div id="vpBar"><p id="vpNote">On Vision Pro the live camera shows your Persona. To capture the room, record a video with the top button of Vision Pro, then choose it here.</p>
-   <div class="row"><button class="btn pri recBtn" id="vpRec"><span data-i="rec"></span>Record people</button><button class="btn" id="vpScan"><span data-i="scan"></span>Scan room</button>
+   <div class="row"><button class="btn pri recBtn" id="vpRec"><span data-i="rec"></span>Start recording</button><button class="btn" id="vpScan"><span data-i="scan"></span>Scan room</button>
    <label class="btn"><span data-i="video"></span>Choose a video<input type="file" id="vpV" accept="video/*" class="hide"></label>
    <label class="btn"><span data-i="photo"></span>Choose a photo<input type="file" id="vpI" accept="image/*" class="hide"></label></div></div>
   <div id="camFallback"><h2 style="margin:0">Scan with your camera</h2><p>Allow camera access to record here, or choose a photo or video to scan from a file.</p>
@@ -344,7 +345,7 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
    <div class="row">
     <label class="btn pri"><span data-i="video"></span>Video<input type="file" id="capV" accept="video/*" class="hide"></label>
     <label class="btn"><span data-i="photo"></span>Photo<input type="file" id="capI" accept="image/*" class="hide"></label>
-    <button class="btn" id="capLive"><span data-i="scan"></span>Live camera</button>
+    <button class="btn" id="capLive"><span data-i="rec"></span>Record with camera</button>
    </div>
    <div class="prog"><i id="capP"></i></div>
    <p class="note" id="capT">Tip: hold the phone upright and level, keep people head to feet in the frame, good light.</p>
@@ -427,7 +428,7 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
  <button class="cb ed recBtn" id="tRec2" data-i="rec" aria-label="Record moves"></button>
  <button class="cb ed" id="tPlay2" data-i="play" aria-label="Play"></button>
  <button class="cb cbw cm" id="cScan"><span data-i="scan"></span>Scan room</button>
- <button class="cb cbw cm" id="cRec"><span data-i="rec"></span>Record people</button>
+ <button class="cb cbw cm" id="cRec"><span data-i="rec"></span>Start recording</button>
  <button class="cb cm" id="cFlip" data-i="flip" aria-label="Switch camera"></button>
 </div>
 <nav>
@@ -1226,7 +1227,7 @@ async function capture(file,isVideo,{source='Video upload',seconds,autoplay=fals
 }
 $('#capV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true)};
 $('#capI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,false)};
-$('#capLive').onclick=()=>camMode(true);
+$('#capLive').onclick=$('#hWebcam').onclick=()=>camMode(true);
 
 // ---------- glasses / XR ----------
 let xrModes=[];
@@ -1443,13 +1444,13 @@ $$('#modeSeg button').forEach(b=>b.onclick=()=>camMode(b.dataset.m==='camera'));
 function camMode(on){if(on&&view==='inside')setView('3d');app.classList.toggle('cammode',on);$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===(on?'camera':'edit')));
  if(!on){camStop();fit();return}closeSheet();app.classList.remove('agentOpen');$('#tAgent').classList.remove('on');stop();camStart()}
 function camStop(){if(CM){cancelAnimationFrame(CM.raf);if(CM.rec){clearTimeout(CM.rec.timer);CM.rec.cancelled=true;if(CM.rec.recorder.state==='recording')CM.rec.recorder.stop()}CM.stream&&CM.stream.getTracks().forEach(t=>t.stop());CM=null}camV.srcObject=null;cctx.clearRect(0,0,camC.width,camC.height);recBtn(false)}
-function recBtn(on){for(const b of[$('#cRec'),$('#vpRec')]){b.classList.toggle('on',on);b.lastChild.textContent=on?'Stop':'Record people'}}
+function recBtn(on){for(const b of[$('#cRec'),$('#vpRec')]){b.classList.toggle('on',on);b.lastChild.textContent=on?'Stop':'Start recording'}}
 async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remove('on');const me={};CM=me;
  let stream;try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CMf,width:{ideal:1280}},audio:false})}catch(e){if(CM===me){CM=null;fb.classList.add('on')}return}
  if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
  $('#camMsg').textContent='Loading the detectors…';
  try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
- if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Record people captures how they move.';
+ if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Start recording captures their motion.';
  me.dets=[];me.mem=[];me.lastT=0;me.lastOD=0;
  const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec;
   if(rec){
@@ -1463,7 +1464,7 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
   const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=(desk||VP?Math.min:Math.max)(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
   cctx.lineWidth=3;cctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
   (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
-  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room places them; Record people captures movement.`};
+  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room places them; Start recording captures movement.`};
  me.raf=requestAnimationFrame(loop)}
 $('#cScan').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
  const tracks=[];trackFrame(tracks,CM.r,0,+$('#capN').value,CM.W,CM.H);const objs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);camMode(false);finish(tracks,1,false,objs);toast(`Scanned: ${tracks.length} people, ${objs.length} objects`)};
