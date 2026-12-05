@@ -210,6 +210,10 @@ main{background:#dddfe3}
  html.rx #tl{grid-column:2/4!important;grid-row:3!important;margin:10px!important}
  html.rx #app.inside{grid-template-columns:minmax(0,1fr)!important}
  html.rx #app.inside #rx-agent,html.rx #app.inside #rx-side{display:none}
+ html.rx #app>#sheet{position:relative!important;grid-column:3;grid-row:2;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;max-height:none!important;height:auto;min-height:0;margin:10px 10px 0 0;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid rgba(17,24,28,.06);background:#fff;backdrop-filter:none;overflow:auto;z-index:2}
+ html.rx #app>#sheet .grip{display:none}
+ html.rx #app>#sheet .sh{top:0;padding-top:14px;padding-bottom:6px}
+ html.rx #app:has(>#sheet.open) #rx-side{display:none!important}
  html.rx #app.inside #rx-header{grid-column:1}
  html.rx #app.inside main{grid-column:1!important;margin:0!important;border-radius:0}
 }
@@ -556,8 +560,8 @@ const hash=s=>{let h=7;for(const c of s)h=h*31+c.charCodeAt(0)|0;return Math.abs
 const av=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),AV_X=new THREE.Vector3(1,0,0),AV_Z=new THREE.Vector3(0,0,1);
 const _a=av(),_b=av(),_d=av(),_x=av(),_y=av(),_z=av(),_pc=av(),_sc=av(),_hc=av(),_axis=av(),_spine=av(),_headUp=av(),_p3=av(),_m4=new THREE.Matrix4();
 const pt=(P,i,o)=>o.set(P[i*3],P[i*3+1],P[i*3+2]);
-const torsoGeo=new THREE.LatheGeometry([[0,0],[.125,0],[.157,.045],[.172,.13],[.177,.30],[.203,.66],[.205,.79],[.189,.89],[.145,.98],[.085,1.015],[0,1.015]].map(([x,y])=>new THREE.Vector2(x,y)),24);
-const limbGeo=new THREE.CylinderGeometry(.9,1,1,16).translate(0,.5,0),ball=new THREE.SphereGeometry(1,20,14);
+const torsoGeo=new THREE.LatheGeometry([[0,0],[.13,0],[.16,.05],[.172,.14],[.16,.36],[.188,.6],[.197,.76],[.184,.88],[.14,.97],[.07,1.01],[0,1.01]].map(([x,y])=>new THREE.Vector2(x,y)),24);
+const limbGeo=new THREE.CylinderGeometry(.86,1,1,20,1,true).translate(0,.5,0),ball=new THREE.SphereGeometry(1,24,16);
 const AV_GEOMETRIES=new Set([torsoGeo,limbGeo,ball]);
 const AV_CLAY=['#e7d8c6','#c9a58b','#a87862','#835747','#664639'].map(c=>M(c,{roughness:.92}));
 const AV_LEGS=M('#353e51',{roughness:.89}),AV_SHOE=M('#232a37',{roughness:.92});
@@ -567,14 +571,15 @@ function makeHuman(o,shirt){
  const oval=(m,x,y,z)=>{const n=P(ball,m);n.scale.set(x,y,z);return n};
  shirt.roughness=.86;
  u.torso=P(torsoGeo,shirt);u.pelvis=oval(AV_LEGS,.179,.104,.108);
- u.neck=P(limbGeo,clay);u.head=oval(clay,.116,.14,.118);
- u.limbs=[[11,13,.066,shirt],[13,15,.052,shirt],[12,14,.066,shirt],[14,16,.052,shirt],
-  [23,25,.076,AV_LEGS],[25,27,.061,AV_LEGS],[24,26,.076,AV_LEGS],[26,28,.061,AV_LEGS]]
+ // simple, natural mannequin: tapered limbs with rounded joints of the same width, so there are no bumps or seams
+ u.neck=P(limbGeo,clay);u.head=oval(clay,.097,.122,.108);
+ u.limbs=[[11,13,.049,shirt],[13,15,.041,shirt],[12,14,.049,shirt],[14,16,.041,shirt],
+  [23,25,.074,AV_LEGS],[25,27,.058,AV_LEGS],[24,26,.074,AV_LEGS],[26,28,.058,AV_LEGS]]
   .map(([a,b,r,m])=>({a,b,r,n:P(limbGeo,m)}));
- u.joints=[[11,.067,shirt],[12,.067,shirt],[13,.059,shirt],[14,.059,shirt],
-  [25,.069,AV_LEGS],[26,.069,AV_LEGS]].map(([i,r,m])=>({i,n:oval(m,r,r,r)}));
- u.hands=[[13,15,17,19],[14,16,18,20]].map(([e,w,pk,ix])=>({e,w,pk,ix,n:oval(clay,.047,.062,.043)}));
- u.feet=[[27,29,31],[28,30,32]].map(([a,he,to])=>({a,he,to,n:oval(AV_SHOE,.066,.044,.126)}));
+ u.joints=[[11,.049,shirt],[12,.049,shirt],[13,.042,shirt],[14,.042,shirt],[15,.035,shirt],[16,.035,shirt],
+  [25,.064,AV_LEGS],[26,.064,AV_LEGS],[27,.05,AV_LEGS],[28,.05,AV_LEGS]].map(([i,r,m])=>({i,n:oval(m,r,r,r)}));
+ u.hands=[[13,15,17,19],[14,16,18,20]].map(([e,w,pk,ix])=>({e,w,pk,ix,n:oval(clay,.034,.058,.02)}));
+ u.feet=[[27,29,31],[28,30,32]].map(([a,he,to])=>({a,he,to,n:oval(AV_SHOE,.048,.04,.115)}));
  return g;
 }
 function avatarBasis(side,up){
@@ -603,20 +608,20 @@ function setPose(g,P){const u=g.userData;
  if(_headUp.lengthSq()<1e-8)_headUp.copy(_spine);else _headUp.normalize();
  _axis.subVectors(_a,_b);
  u.head.quaternion.setFromRotationMatrix(avatarBasis(_axis,_headUp));
- u.head.position.copy(_hc).addScaledVector(_headUp,.035).addScaledVector(_z,.018);
- avatarSegment(u.neck,_sc,_hc,.053);
+ u.head.position.copy(_hc).addScaledVector(_headUp,.03).addScaledVector(_z,.012);
+ avatarSegment(u.neck,_sc,_hc,.043);
  for(const l of u.limbs)avatarSegment(l.n,pt(P,l.a,_a),pt(P,l.b,_b),l.r);
  for(const j of u.joints)pt(P,j.i,j.n.position);
  for(const h of u.hands){
   pt(P,h.w,_a);_b.addVectors(pt(P,h.ix,_b),pt(P,h.pk,_p3)).multiplyScalar(.5);
   _d.subVectors(_b,_a);if(_d.lengthSq()<1e-7)_d.subVectors(_a,pt(P,h.e,_b));
   if(_d.lengthSq()<1e-7)_d.set(0,-1,0);else _d.normalize();
-  h.n.position.copy(_a).addScaledVector(_d,.034);h.n.quaternion.setFromUnitVectors(UP,_d);
+  h.n.position.copy(_a).addScaledVector(_d,.05);pt(P,h.ix,_b).sub(pt(P,h.pk,_p3));h.n.quaternion.setFromRotationMatrix(avatarBasis(_b.lengthSq()>1e-7?_b:AV_X,_d));
  }
  for(const f of u.feet){
   pt(P,f.a,_p3);pt(P,f.he,_a);pt(P,f.to,_b);_d.subVectors(_b,_a);
   if(_d.lengthSq()<1e-7)_d.copy(AV_Z);else _d.normalize();
-  f.n.position.copy(_p3).addScaledVector(_d,.044);f.n.position.y=Math.max(.046,(_a.y+_b.y)*.5+.039);
+  f.n.position.copy(_p3).addScaledVector(_d,.05);f.n.position.y=Math.max(.04,(_a.y+_b.y)*.5+.034);
   f.n.quaternion.setFromUnitVectors(AV_Z,_d);
  }
 }
@@ -764,7 +769,7 @@ $('#title').onchange=e=>{S.title=e.target.value;save()};$('#notes').oninput=e=>{
 const rc=new THREE.Raycaster(),ndc=new THREE.Vector2(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function ray(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(ndc,activeCam)}
 function pick(e){ray(e);const hits=rc.intersectObjects([...nodes.values()],true);for(const h of hits){let n=h.object;if(n.userData.id===undefined&&n.parent&&n.material&&n.material.depthWrite===false)continue;while(n&&n.userData.id===undefined)n=n.parent;if(n){if(h.object===n.userData.cone)continue;return S.objects.find(o=>o.id===n.userData.id)}}return null}
-function select(o){sel=o||null;for(const x of S.objects){const n=nodes.get(x.id);n.userData.lb.classList.toggle('s',x===sel)}drawDope();renderPanel();}
+function select(o){sel=o||null;if(o&&$('#sheet').parentNode===app&&$('#sheet').classList.contains('open'))closeSheet();for(const x of S.objects){const n=nodes.get(x.id);n.userData.lb.classList.toggle('s',x===sel)}drawDope();renderPanel();}
 let dragNode=null,drag=null,downE=null;
 main.addEventListener('pointerdown',e=>{if(e.target!==cv||!e.isPrimary||R.xr.isPresenting)return;downE={x:e.clientX,y:e.clientY};if(view==='cam')return;if(view==='inside'){insideDown(e);return}
  const o=pick(e);if(!o)return;if(sel!==o)select(o);const n=nodes.get(o.id);ray(e);const hit=rc.ray.intersectPlane(floor,new THREE.Vector3());if(!hit)return;
@@ -780,7 +785,7 @@ const NOCTL={enabled:false};const activeCtl=()=>view==='plan'?oP:view==='3d'?o3:
 // ---------- views ----------
 const camObj=()=>(sel&&sel.kind==='camera')?sel:S.objects.find(o=>o.kind==='camera');
 function setView(v){if(v==='cam'&&!camObj()){toast('Add a camera first (Cameras on the left)');return}
- const was=view;view=v;$('#app').classList.toggle('inside',v==='inside');if(was==='inside'&&v!=='inside'&&desk)shell();ui3d.visible=v==='inside'||R.xr.isPresenting;if(v==='inside'&&was!=='inside'){$('#sheet').classList.remove('open');curTab=null;markTabs();layoutPanels(eye,yaw);panelsDirty=true;toast('Drag to look around · stick to walk · grab panels by the top bar and objects to move them')}
+ const was=view;view=v;$('#app').classList.toggle('inside',v==='inside');if(was==='inside'&&v!=='inside'&&desk)shell();ui3d.visible=v==='inside'||R.xr.isPresenting;if(v==='inside'&&was!=='inside'){dockSheet();$('#sheet').classList.remove('open');curTab=null;markTabs();layoutPanels(eye,yaw);panelsDirty=true;toast('Drag to look around · stick to walk · grab panels by the top bar and objects to move them')}
 $$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));o3.enabled=v==='3d';oP.enabled=v==='plan';scene.background=v==='plan'?BGP:BG3;PU.uFloor.value.set(v==='plan'?'#e3e5e8':'#d9dad9');PU.uLine.value.set(v==='plan'?'#b9bec6':'#aeb4bc');PU.uMajor.value.set(v==='plan'?'#9098a4':'#949ba6');grid.material.opacity=v==='plan'?.55:.35;applyFrame()}
 $$('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 
@@ -1488,7 +1493,10 @@ let desk=false;const objShown=()=>desk||curTab==='obj';const mq=matchMedia('(min
 function shell(){desk=mq.matches;app.classList.toggle('desktop-camera',desk);const side=$('#side'),sh=$('#sheet');
  if(desk){side.append($('#p-obj'),$('#p-dir'));if(curTab==='obj'||curTab==='dir'){sh.classList.remove('open');curTab=null}}
  else{sh.insertBefore($('#p-obj'),$('#p-cap'));sh.insertBefore($('#p-dir'),$('#p-obj'))}
- if(S)renderPanel();R.setSize(main.clientWidth,main.clientHeight,false)}
+ dockSheet();if(S)renderPanel();R.setSize(main.clientWidth,main.clientHeight,false)}
+// desktop: panels (Sounds, Scan, Set…) open in the right column instead of floating over the 3D view
+function dockSheet(){const sh=$('#sheet'),dock=desk&&view!=='inside'&&document.documentElement.classList.contains('rx');if(dock&&sh.parentNode!==app)app.append(sh);else if(!dock&&sh.parentNode!==main)main.append(sh)}
+addEventListener('vb-ready',()=>setTimeout(dockSheet,0));
 mq.addEventListener('change',shell);
 function updChip(){const c=$('#selChip');if(!sel||desk){c.classList.add('hide');return}c.classList.remove('hide');c.querySelector('span').textContent=sel.name;c.querySelector('i').style.background=evalObj(sel,frame).c}
 $('#selEdit').onclick=()=>openTab('obj');$('#selX').innerHTML=svg('close');$('#selX').onclick=()=>select(null);
