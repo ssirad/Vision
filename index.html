@@ -214,6 +214,7 @@ main{background:#dddfe3}
  html.rx #app.inside main{grid-column:1!important;margin:0!important;border-radius:0}
 }
 
+.prog{background:#e4e4e7}.prog i{background:#0485f7}
 /* ---------- full-screen analysis screen (video takes) ---------- */
 #anaUI{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:rgba(9,9,16,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
 #anaUI.on{display:flex}
@@ -276,11 +277,11 @@ main{background:#dddfe3}
  <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Point the camera at the room. People and objects are recognised live.</div>
   <div id="vpBar"><p id="vpNote">On Vision Pro the live camera shows your Persona. To capture the room, record a video with the top button of Vision Pro, then choose it here.</p>
    <div class="row"><button class="btn pri recBtn" id="vpRec"><span data-i="rec"></span>Start recording</button><button class="btn" id="vpScan"><span data-i="scan"></span>Scan room</button>
-   <label class="btn"><span data-i="video"></span>Choose a video<input type="file" id="vpV" accept="video/*" class="hide"></label>
-   <label class="btn"><span data-i="photo"></span>Choose a photo<input type="file" id="vpI" accept="image/*" class="hide"></label></div></div>
+   <label class="btn"><span data-i="video"></span>Performer video<input type="file" id="vpV" accept="video/*" class="hide"></label>
+   <label class="btn"><span data-i="photo"></span>Room photo<input type="file" id="vpI" accept="image/*" class="hide"></label></div></div>
   <div id="camFallback"><h2 style="margin:0">Scan with your camera</h2><p>Allow camera access to record here, or choose a photo or video to scan from a file.</p>
-   <label class="btn pri"><span data-i="photo"></span>Take a photo<input type="file" id="fbI" accept="image/*" capture="environment" class="hide"></label>
-   <label class="btn"><span data-i="video"></span>Record a video<input type="file" id="fbV" accept="video/*" capture="environment" class="hide"></label>
+   <label class="btn pri"><span data-i="photo"></span>Room photo<input type="file" id="fbI" accept="image/*" capture="environment" class="hide"></label>
+   <label class="btn"><span data-i="video"></span>Record the performer<input type="file" id="fbV" accept="video/*" capture="environment" class="hide"></label>
    <button class="btn" id="fbBack">Back to the scene</button></div>
  </div>
  <div id="toast" role="status"></div>
@@ -317,19 +318,27 @@ main{background:#dddfe3}
   <div class="pn" id="p-obj" data-title="Selected"></div>
 
   <div class="pn" id="p-cap">
-   <p class="note">Scan the space: film or photograph a room. The app finds up to 3 people and the furniture and objects, puts them in the 3D scene where they are in the shot, and turns people's movement into animated actors. Everything runs on your phone; nothing is uploaded.</p>
+   <h3 style="margin-top:4px">Room</h3>
+   <p class="note">Scan the room: finds the furniture and objects and puts them in the scene. People are left out.</p>
+   <div class="row">
+    <button class="btn pri" id="roomLive"><span data-i="scan"></span>Scan with camera</button>
+    <label class="btn"><span data-i="photo"></span>Room photo<input type="file" id="capI" accept="image/*" class="hide"></label>
+    <label class="btn"><span data-i="video"></span>Room video<input type="file" id="roomV" accept="video/*" class="hide"></label>
+   </div>
+   <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="capClear">Replace the room scanned before</label></div>
+   <h3>Performer</h3>
+   <p class="note">Record the movement of one person at a time; each take adds an actor. For two or three people in the same take, change People in the take.</p>
    <div class="c3">
-    <label class="f">People<select id="capN"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label class="f">People in the take<select id="capN"><option selected>1</option><option>2</option><option>3</option></select></label>
     <label class="f">Max length<select id="capL"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option></select></label>
     <label class="f">Start<select id="capS"><option value="0">At 0 s</option><option value="p">At playhead</option></select></label>
    </div>
-   <div class="row"><label class="f" style="flex:1">Phone height while filming<select id="capH"><option value="1.2">1.2 m (waist)</option><option value="1.5" selected>1.5 m (chest)</option><option value="1.7">1.7 m (eyes)</option></select></label></div>
-   <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="capObj" checked>Detect objects</label><label class="row" style="margin:0"><input type="checkbox" id="capPlace" checked>Place where they are</label><label class="row" style="margin:0"><input type="checkbox" id="capClear">Clear the room first</label></div>
    <div class="row">
-    <label class="btn pri"><span data-i="video"></span>Video<input type="file" id="capV" accept="video/*" class="hide"></label>
-    <label class="btn"><span data-i="photo"></span>Photo<input type="file" id="capI" accept="image/*" class="hide"></label>
-    <button class="btn" id="capLive"><span data-i="rec"></span>Record with camera</button>
+    <button class="btn pri" id="capLive"><span data-i="rec"></span>Record with camera</button>
+    <label class="btn"><span data-i="video"></span>Import video<input type="file" id="capV" accept="video/*" class="hide"></label>
    </div>
+   <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="capPlace" checked>Place where they are in the shot</label></div>
+   <div class="row"><label class="f" style="flex:1">Phone height while filming<select id="capH"><option value="1.2">1.2 m (waist)</option><option value="1.5" selected>1.5 m (chest)</option><option value="1.7">1.7 m (eyes)</option></select></label></div>
    <div class="prog"><i id="capP"></i></div>
    <p class="note" id="capT">Tip: hold the phone upright and level, keep people head to feet in the frame, good light.</p>
    <canvas id="pv"></canvas>
@@ -542,54 +551,74 @@ function buildSet(kind,tint){const g=new THREE.Group(),add=(...a)=>g.add(mesh(..
  case 'mark':add(new THREE.CylinderGeometry(.25,.25,.02,32),tint,0,.012,0,false);add(new THREE.RingGeometry(.3,.36,32).rotateX(-Math.PI/2),M('#ffffff',{transparent:true,opacity:.8}),0,.015,0,false);break;
  }return g}
 
-// ---------- humans ----------
-const SKIN=['#f1c7a5','#d9a27c','#b57a55','#8a5638','#5e3a26'],HAIR=['#2a1d16','#4a2f1f','#8a5a2b','#c9a25b','#1b1b1f','#6b6b70'],PANTS=['#26315c','#3b3b44','#5a4636','#1f4d4a','#2b2b5e'];
+// ---------- stylized actors ----------
 const hash=s=>{let h=7;for(const c of s)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)};
-const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_d=new THREE.Vector3(),_x=new THREE.Vector3(),_y=new THREE.Vector3(),_z=new THREE.Vector3(),_m4=new THREE.Matrix4(),UP=new THREE.Vector3(0,1,0);
-const _hc=new THREE.Vector3(),_sc=new THREE.Vector3(),_pc=new THREE.Vector3(),_hx=new THREE.Vector3();
+const av=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),AV_X=new THREE.Vector3(1,0,0),AV_Z=new THREE.Vector3(0,0,1);
+const _a=av(),_b=av(),_d=av(),_x=av(),_y=av(),_z=av(),_pc=av(),_sc=av(),_hc=av(),_axis=av(),_spine=av(),_headUp=av(),_p3=av(),_m4=new THREE.Matrix4();
 const pt=(P,i,o)=>o.set(P[i*3],P[i*3+1],P[i*3+2]);
-const torsoGeo=new THREE.LatheGeometry([[0,0],[.15,0],[.165,.12],[.15,.38],[.165,.6],[.2,.8],[.19,.93],[.1,1],[0,1]].map(([x,y])=>new THREE.Vector2(x,y)),20);
-const limbGeo=new THREE.CylinderGeometry(.85,1,1,14).translate(0,.5,0),ball=new THREE.SphereGeometry(1,18,12),hairGeo=new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI*.55);
+const torsoGeo=new THREE.LatheGeometry([[0,0],[.125,0],[.157,.045],[.172,.13],[.177,.30],[.203,.66],[.205,.79],[.189,.89],[.145,.98],[.085,1.015],[0,1.015]].map(([x,y])=>new THREE.Vector2(x,y)),24);
+const limbGeo=new THREE.CylinderGeometry(.9,1,1,16).translate(0,.5,0),ball=new THREE.SphereGeometry(1,20,14);
+const AV_GEOMETRIES=new Set([torsoGeo,limbGeo,ball]);
+const AV_CLAY=['#e7d8c6','#c9a58b','#a87862','#835747','#664639'].map(c=>M(c,{roughness:.92}));
+const AV_LEGS=M('#353e51',{roughness:.89}),AV_SHOE=M('#232a37',{roughness:.92});
 function makeHuman(o,shirt){
- const h=hash(o.id),g=new THREE.Group(),u=g.userData;
- const skin=M(SKIN[h%5],{roughness:.7}),hair=M(HAIR[(h>>3)%6],{roughness:.9}),pants=M(PANTS[(h>>5)%5]),shoe=M('#1d1b26');
+ const g=new THREE.Group(),u=g.userData,clay=AV_CLAY[hash(o.id)%AV_CLAY.length];
  const P=(geo,m)=>{const n=mesh(geo,m);g.add(n);return n};
- u.torso=P(torsoGeo,shirt);u.pelvis=P(ball,pants);u.neck=P(limbGeo,skin);u.head=P(ball,skin);u.hair=P(hairGeo,hair);u.nose=P(ball,skin);
- u.limbs=[];
- const L=(a,b,r0,m)=>u.limbs.push({a,b,r:r0,n:P(limbGeo,m)});
- L(11,13,.058,shirt);L(13,15,.045,skin);L(12,14,.058,shirt);L(14,16,.045,skin);L(23,25,.088,pants);L(25,27,.06,pants);L(24,26,.088,pants);L(26,28,.06,pants);
- u.joints=[[11,.065,shirt],[12,.065,shirt],[13,.05,shirt],[14,.05,shirt],[25,.068,pants],[26,.068,pants]].map(([i,r,m])=>{const n=P(ball,m);n.scale.setScalar(r);return{i,n}});
- u.hands=[[15,17,19,21],[16,18,20,22]].map(([w,pk,ix,th])=>({w,pk,ix,th,n:P(ball,skin),t:P(limbGeo,skin)}));
- // face details, placed on the head every frame
- const eye=M('#1c1a22',{roughness:.3}),lip=M('#b4615a',{roughness:.6});
- u.face=[[eye,.033,.018,.088,.013,.016,.01],[eye,-.033,.018,.088,.013,.016,.01],[hair,.034,.046,.09,.024,.006,.008],[hair,-.034,.046,.09,.024,.006,.008],
-  [skin,.093,.0,-.004,.016,.028,.014],[skin,-.093,.0,-.004,.016,.028,.014],[lip,0,-.05,.093,.024,.007,.008]].map(([m,x,y,z,sx,sy,sz])=>({n:P(ball,m),o:new THREE.Vector3(x,y,z),s:[sx,sy,sz]}));
- u.feet=[[29,31],[30,32]].map(([he,to])=>({he,to,n:P(ball,shoe)}));
- u.shirt=shirt;return g}
-function basis(xv,yv){_y.copy(yv).normalize();_z.crossVectors(xv,_y).normalize();_x.crossVectors(_y,_z);return _m4.makeBasis(_x,_y,_z)}
-function limb(n,a,b,r){_d.subVectors(b,a);const L=_d.length()||1e-4;n.position.copy(a);n.quaternion.setFromUnitVectors(UP,_d.divideScalar(L));n.scale.set(r,L,r)}
+ const oval=(m,x,y,z)=>{const n=P(ball,m);n.scale.set(x,y,z);return n};
+ shirt.roughness=.86;
+ u.torso=P(torsoGeo,shirt);u.pelvis=oval(AV_LEGS,.179,.104,.108);
+ u.neck=P(limbGeo,clay);u.head=oval(clay,.116,.14,.118);
+ u.limbs=[[11,13,.066,shirt],[13,15,.052,shirt],[12,14,.066,shirt],[14,16,.052,shirt],
+  [23,25,.076,AV_LEGS],[25,27,.061,AV_LEGS],[24,26,.076,AV_LEGS],[26,28,.061,AV_LEGS]]
+  .map(([a,b,r,m])=>({a,b,r,n:P(limbGeo,m)}));
+ u.joints=[[11,.067,shirt],[12,.067,shirt],[13,.059,shirt],[14,.059,shirt],
+  [25,.069,AV_LEGS],[26,.069,AV_LEGS]].map(([i,r,m])=>({i,n:oval(m,r,r,r)}));
+ u.hands=[[13,15,17,19],[14,16,18,20]].map(([e,w,pk,ix])=>({e,w,pk,ix,n:oval(clay,.047,.062,.043)}));
+ u.feet=[[27,29,31],[28,30,32]].map(([a,he,to])=>({a,he,to,n:oval(AV_SHOE,.066,.044,.126)}));
+ return g;
+}
+function avatarBasis(side,up){
+ _y.copy(up);if(_y.lengthSq()<1e-8)_y.copy(UP);else _y.normalize();
+ _z.crossVectors(side,_y);
+ if(_z.lengthSq()<1e-8)_z.crossVectors(Math.abs(_y.x)<.9?AV_X:AV_Z,_y);
+ _z.normalize();_x.crossVectors(_y,_z);return _m4.makeBasis(_x,_y,_z);
+}
+function avatarSegment(n,a,b,r){
+ _d.subVectors(b,a);const len=_d.length();n.position.copy(a);
+ if(len>1e-6)n.quaternion.setFromUnitVectors(UP,_d.multiplyScalar(1/len));else n.quaternion.identity();
+ n.scale.set(r,Math.max(len,.001),r);
+}
 function setPose(g,P){const u=g.userData;
- pt(P,23,_a);pt(P,24,_b);_pc.addVectors(_a,_b).multiplyScalar(.5);const hx=_a.clone().sub(_b);
- pt(P,11,_a);pt(P,12,_b);_sc.addVectors(_a,_b).multiplyScalar(.5);const sx=_a.clone().sub(_b),sw=sx.length();
- pt(P,7,_a);pt(P,8,_b);_hc.addVectors(_a,_b).multiplyScalar(.5);
- const tdir=_d.subVectors(_sc,_pc).clone(),tl=tdir.length()||.5;
- // torso
- u.torso.position.copy(_pc).addScaledVector(tdir,-.06/tl);u.torso.quaternion.setFromRotationMatrix(basis(sx,tdir));u.torso.scale.set(Math.max(.8,sw/.36),tl+.1,.62);
- u.pelvis.position.copy(_pc).addScaledVector(tdir,.02/tl);u.pelvis.quaternion.copy(u.torso.quaternion);u.pelvis.scale.set(Math.max(.15,hx.length()*.85),.13,.12);
- // head
- const up=_d.subVectors(_hc,_sc).clone();const hq=new THREE.Quaternion().setFromRotationMatrix(basis(_a.clone().sub(_b),up.lengthSq()>1e-6?up:tdir));
- limb(u.neck,_sc,_hc.clone().addScaledVector(up,-.35),.056);
- u.head.position.copy(_hc).addScaledVector(up.normalize(),.03);u.head.quaternion.copy(hq);u.head.scale.set(.092,.115,.105);
- u.hair.position.copy(u.head.position).add(new THREE.Vector3(0,.012,-.008).applyQuaternion(hq));u.hair.quaternion.copy(hq);u.hair.scale.set(.1,.118,.112);
- u.nose.position.copy(u.head.position).add(new THREE.Vector3(0,-.01,.1).applyQuaternion(hq));u.nose.scale.set(.016,.024,.02);
- for(const fd of u.face){fd.n.position.copy(u.head.position).add(_x.copy(fd.o).applyQuaternion(hq));fd.n.quaternion.copy(hq);fd.n.scale.set(...fd.s)}
- for(const l of u.limbs)limb(l.n,pt(P,l.a,_a),pt(P,l.b,_b),l.r);
+ _pc.addVectors(pt(P,23,_a),pt(P,24,_b)).multiplyScalar(.5);
+ _sc.addVectors(pt(P,11,_a),pt(P,12,_b)).multiplyScalar(.5);
+ _axis.subVectors(_a,_b);const sw=_axis.length();
+ _spine.subVectors(_sc,_pc);const tl=_spine.length();
+ if(tl<1e-6)_spine.copy(UP);else _spine.multiplyScalar(1/tl);
+ u.torso.position.copy(_pc).addScaledVector(_spine,-.049);
+ u.torso.quaternion.setFromRotationMatrix(avatarBasis(_axis,_spine));
+ u.torso.scale.set(Math.max(.82,Math.min(1.22,sw/.37)),Math.max(.28,tl+.105),.62);
+ u.pelvis.position.copy(_pc).addScaledVector(_spine,.004);u.pelvis.quaternion.copy(u.torso.quaternion);
+ _hc.addVectors(pt(P,7,_a),pt(P,8,_b)).multiplyScalar(.5);
+ _headUp.subVectors(_hc,_sc);
+ if(_headUp.lengthSq()<1e-8)_headUp.copy(_spine);else _headUp.normalize();
+ _axis.subVectors(_a,_b);
+ u.head.quaternion.setFromRotationMatrix(avatarBasis(_axis,_headUp));
+ u.head.position.copy(_hc).addScaledVector(_headUp,.035).addScaledVector(_z,.018);
+ avatarSegment(u.neck,_sc,_hc,.053);
+ for(const l of u.limbs)avatarSegment(l.n,pt(P,l.a,_a),pt(P,l.b,_b),l.r);
  for(const j of u.joints)pt(P,j.i,j.n.position);
- // hands: a flat palm from the wrist toward the knuckles, oriented by the knuckle line, plus a thumb
- for(const hd of u.hands){pt(P,hd.w,_a);pt(P,hd.ix,_b);pt(P,hd.pk,_hc);_b.add(_hc).multiplyScalar(.5);_d.subVectors(_b,_a);if(_d.lengthSq()<1e-6)_d.set(0,-1,0);
-  pt(P,hd.ix,_hx).sub(_hc);hd.n.quaternion.setFromRotationMatrix(_hx.lengthSq()>1e-6?basis(_hx,_d):basis(_hx.set(1,0,0),_d));
-  hd.n.position.copy(_a).addScaledVector(_d.normalize(),.055);hd.n.scale.set(.043,.06,.019);limb(hd.t,_a.addScaledVector(_d,.012),pt(P,hd.th,_b),.012)}
- for(const f of u.feet){pt(P,f.he,_a);pt(P,f.to,_b);_d.subVectors(_b,_a);const L=_d.length();f.n.position.copy(_a).addScaledVector(_d,.5);f.n.position.y=Math.max(f.n.position.y,.04);_z.copy(_d).normalize();f.n.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),_z);f.n.scale.set(.05,.045,Math.max(.1,L*.62))}
+ for(const h of u.hands){
+  pt(P,h.w,_a);_b.addVectors(pt(P,h.ix,_b),pt(P,h.pk,_p3)).multiplyScalar(.5);
+  _d.subVectors(_b,_a);if(_d.lengthSq()<1e-7)_d.subVectors(_a,pt(P,h.e,_b));
+  if(_d.lengthSq()<1e-7)_d.set(0,-1,0);else _d.normalize();
+  h.n.position.copy(_a).addScaledVector(_d,.034);h.n.quaternion.setFromUnitVectors(UP,_d);
+ }
+ for(const f of u.feet){
+  pt(P,f.a,_p3);pt(P,f.he,_a);pt(P,f.to,_b);_d.subVectors(_b,_a);
+  if(_d.lengthSq()<1e-7)_d.copy(AV_Z);else _d.normalize();
+  f.n.position.copy(_p3).addScaledVector(_d,.044);f.n.position.y=Math.max(.046,(_a.y+_b.y)*.5+.039);
+  f.n.quaternion.setFromUnitVectors(AV_Z,_d);
+ }
 }
 // procedural poses: q = {lean, lift, L:{a,k}, R:{a,k}, aL:{p,b,fp,fb}, aR}
 function armDir(p,b,sg){const s=Math.sin(b*sg),c=Math.cos(b*sg);return[Math.cos(p)*s,-Math.cos(p)*c,Math.sin(p)]}
@@ -691,7 +720,7 @@ function makeNode(o){const k=KIND[o.kind]||KIND.box,tint=M(o.base.c);let n;
  if(o.kind==='person')n=makeHuman(o,tint);else if(o.kind==='camera')n=makeCamNode(o,tint);else n=buildSet(o.kind,tint);
  n.userData.id=o.id;n.userData.tint=tint;world.add(n);nodes.set(o.id,n);
  const lb=document.createElement('div');lb.className='lb'+(o.kind==='mark'?' m':'');$('#labels').append(lb);n.userData.lb=lb;return n}
-function dropNode(id){const n=nodes.get(id);if(!n)return;world.remove(n);n.userData.lb.remove();n.traverse(c=>{if(c.geometry&&![torsoGeo,limbGeo,ball,hairGeo].includes(c.geometry))c.geometry.dispose()});nodes.delete(id)}
+function dropNode(id){const n=nodes.get(id);if(!n)return;world.remove(n);n.userData.lb.remove();n.traverse(c=>{if(c.geometry&&!AV_GEOMETRIES.has(c.geometry))c.geometry.dispose()});nodes.delete(id)}
 function newObj(kind,name,x=0,z=0,turn=0,extra={}){const k=KIND[kind];const y=kind==='camera'?1.5:0;
  return{id:uid(),name:name||nextName(kind),kind,base:{p:[x,y,z],r:[0,turn,0],s:[1,1,1],c:extra.color||k.c},keys:[],ease:'smooth',acts:[],look:null,lens:extra.lens||35}}
 function nextName(kind){if(kind==='mark'){let n=1;while(S.objects.some(o=>o.name===String(n)))n++;return String(n)}
@@ -1208,11 +1237,32 @@ function prepareTrack(track,N,fps,place){
  const anchors=place?track.pos:track.frames.map(()=>({x:0,z:0}));
  return {detected:raw.filter(f=>f?.world).length,repaired:result.repaired,planted:stabilizeFeet(track.frames,anchors,raw,fps),events:describeTrack(track.frames,raw,fps)};
 }
-async function capture(file,isVideo,{source='Video upload',seconds,autoplay=false}={}){
+// ---- room scan: furniture and objects only, never people ----
+// Replace option removes what earlier room scans added (set pieces and props), keeping actors, cameras and marks.
+function addRoom(objs){if(!objs.length){toast('No furniture or objects found. Try more light or another angle.');return[]}
+ if($('#capClear').checked){pushUndo();for(const o of S.objects.filter(o=>o.scanned))dropNode(o.id);S.objects=S.objects.filter(o=>!o.scanned);if(sel&&sel.scanned)sel=null}
+ const before=new Set(S.objects.map(o=>o.id));finish([],1,false,objs,{place:true,clear:false,start:frame});
+ const made=S.objects.filter(o=>!before.has(o.id)&&o.kind!=='camera');for(const o of made)o.scanned=true;
+ save();toast(`Room scanned: ${made.length} object${made.length>1?'s':''}`);return made}
+async function scanRoomFile(file,isVideo){if(capturePending){toast('Wait for the current take to finish');return}
+ capturePending=true;const url=URL.createObjectURL(file);capP.style.width='5%';capT.textContent='Looking for furniture and objects…';
+ try{await getOD();let W,H,dets=[];
+  if(!isVideo){const image=new Image();image.src=url;await image.decode();W=image.naturalWidth;H=image.naturalHeight;dets=scanObjectsRich(image,W,H);drawPV(image,W,H,{landmarks:[]});drawDets(dets,pv.width/W)}
+  else{const video=await openCaptureVideo(url,+$('#capL').value);W=video.videoWidth;H=video.videoHeight;const d=Number.isFinite(video.duration)?video.duration:+$('#capL').value;
+   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{alpha:false});const mem=[];const K=6;
+   for(let k=0;k<K;k++){await seekCaptureFrame(video,Math.min(d-.05,Math.max(0,d*(k+.5)/K)));g.drawImage(video,0,0,W,H);const found=scanObjectsRich(c,W,H);memDets(mem,found,k);
+    drawPV(c,W,H,{landmarks:[]});drawDets(found,pv.width/W);capP.style.width=((k+1)/K*100).toFixed(0)+'%';capT.textContent=`Looking for furniture and objects · view ${k+1} of ${K}`}
+   dets=nms(mem.filter(m=>m.n>=2||m.score>.55));video.removeAttribute('src');video.load()}
+  capP.style.width='100%';const objs=placeObjects(dets,W,H);addRoom(objs);
+  capT.textContent=objs.length?`Room scanned: ${[...new Set(objs.map(o=>o.nm))].join(', ')}.`:'No furniture or objects found. Try more light or another angle.'}
+ catch(e){capT.textContent=e.message||'The room could not be scanned.';console.error(e)}
+ finally{URL.revokeObjectURL(url);capturePending=false}}
+async function capture(file,isVideo,{source='Video upload',seconds,autoplay=false,mode='people'}={}){
+ if(mode==='room')return scanRoomFile(file,isVideo);
  if(capturePending){toast('Wait for the current take to finish');return}
  capturePending=true;
- const project=S,fps=S.fps,n=+$('#capN').value,wantObj=$('#capObj').checked;
- const placement={place:$('#capPlace').checked,clear:$('#capClear').checked,start:$('#capS').value==='p'?frame:0};
+ const project=S,fps=S.fps,n=+$('#capN').value,wantObj=false;
+ const placement={place:$('#capPlace').checked,clear:false,start:$('#capS').value==='p'?frame:0};
  let take=null,tracker=null,video=null;
  const tracks=[],url=URL.createObjectURL(file);
  capP.style.width='2%';
@@ -1281,7 +1331,9 @@ async function capture(file,isVideo,{source='Video upload',seconds,autoplay=fals
  }
 }
 $('#capV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true)};
-$('#capI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,false)};
+$('#capI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,false,{mode:'room'})};
+$('#roomV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true,{mode:'room'})};
+$('#roomLive').onclick=()=>camMode(true);
 $('#capLive').onclick=$('#hWebcam').onclick=()=>camMode(true);
 
 // ---------- glasses / XR ----------
@@ -1510,7 +1562,7 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
  if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
  $('#camMsg').textContent='Loading the detectors…';
  try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
- if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Start recording captures their motion.';
+ if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room adds the furniture and objects. Start recording captures the performer’s movement.';
  me.dets=[];me.mem=[];me.lastT=0;me.lastOD=0;
  const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec;
   if(rec){
@@ -1524,10 +1576,10 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
   const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=(desk||VP?Math.min:Math.max)(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
   cctx.lineWidth=3;cctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
   (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
-  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room places them; Start recording captures movement.`};
+  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room adds the objects; Start recording captures the performer.`};
  me.raf=requestAnimationFrame(loop)}
 $('#cScan').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
- const tracks=[];trackFrame(tracks,CM.r,0,+$('#capN').value,CM.W,CM.H);const objs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);camMode(false);finish(tracks,1,false,objs);toast(`Scanned: ${tracks.length} people, ${objs.length} objects`)};
+ const objs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);camMode(false);addRoom(objs)};
 $('#cRec').onclick=()=>{
  if(capturePending){toast('Wait for the current take to finish');return}
  if(!CM?.stream?.active){
@@ -1562,12 +1614,12 @@ $('#cRec').onclick=()=>{
  }catch(error){$('#camMsg').textContent='The browser could not record video. You can import a clip instead.';console.error(error)}
 };
 $('#cFlip').onclick=()=>{CMf=CMf==='environment'?'user':'environment';if(app.classList.contains('cammode'))camStart()};
-for(const[id,v]of[['#fbI',false],['#fbV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v)};
+for(const[id,v]of[['#fbI',false],['#fbV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v,v?{}:{mode:'room'})};
 $('#fbBack').onclick=()=>camMode(false);
 // Apple Vision Pro (Safari reports a Mac with touch and WebXR): offer the phone's Camera mode there too
 const VP=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0&&'xr'in navigator;if(VP)app.classList.add('vp');
 $('#vpRec').onclick=()=>$('#cRec').click();$('#vpScan').onclick=()=>$('#cScan').click();
-for(const[id,v]of[['#vpI',false],['#vpV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v)};
+for(const[id,v]of[['#vpI',false],['#vpV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v,v?{}:{mode:'room'})};
 // ---------- boot ----------
 let saved=null;try{saved=JSON.parse(localStorage.getItem('vision-1')||'null')}catch(_){}
 S=DEF();load(saved&&Array.isArray(saved.objects)?saved:DEF());updUndo();
