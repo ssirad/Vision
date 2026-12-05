@@ -108,3 +108,15 @@ Keys you paste are stored in the browser of whoever uses the app. This is meant 
 
 - Positions from a scan are estimates from one camera. For best results, hold the phone upright and level at the height you choose, and keep people head to feet in the frame.
 - Projects are saved automatically in the browser. Use **Save project** to keep a file.
+
+## HeroUI interface (computer layout)
+
+The top bar, the agent sidebar, the Selected panel and the Scene settings on the computer are built with [HeroUI](https://heroui.com) (React) in `ui/`. The built files are committed in `assets/`, so GitHub Pages needs no build step. After changing anything in `ui/src`, rebuild:
+
+```bash
+cd ui
+npm install
+npm run build
+```
+
+The phone layout and the 3D engine stay in `index.html`. If `assets/vision-ui.js` does not load, the app falls back to the classic computer layout.

@@ -1,0 +1,25 @@
+/* HeroUI v3 styles without Tailwind's global reset, so the classic parts of the app keep their look.
+   A small reset is applied only inside .rx (the HeroUI parts and their pop-ups). */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/components/index.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+
+@source "./";
+
+@layer base {
+  .rx, .rx *, .rx ::before, .rx ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+  .rx { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--foreground); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .rx button, .rx input, .rx select, .rx textarea { font: inherit; color: inherit; background: transparent; letter-spacing: inherit; }
+  .rx h1, .rx h2, .rx h3, .rx h4 { font-size: inherit; font-weight: inherit; }
+  .rx ul, .rx ol { list-style: none; }
+  .rx svg { display: block; }
+  .rx textarea { resize: vertical; }
+  .rx-icon { display: inline-flex; width: 18px; height: 18px; flex: none; }
+  .rx-icon svg { width: 100%; height: 100%; }
+}
