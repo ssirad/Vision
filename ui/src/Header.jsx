@@ -27,7 +27,7 @@ export default function Header({ agentOpen, onAgent, onScene }) {
   const showInstall = install && !install.classList.contains('hide');
 
   return (
-    <div className="flex h-[60px] items-center gap-2 border-b border-separator bg-surface px-4">
+    <div className="flex h-[60px] items-center gap-2 overflow-hidden border-b border-separator bg-surface px-4">
       {!agentOpen && (
         <Tip text="Open the agent">
           <Button isIconOnly variant="ghost" aria-label="Open the agent" onPress={onAgent}>
@@ -42,7 +42,7 @@ export default function Header({ agentOpen, onAgent, onScene }) {
       <Separator orientation="vertical" className="mx-2 h-6" />
       <Input
         aria-label="Scene title"
-        className="w-64"
+        className="w-40 min-w-0 2xl:w-64"
         variant="secondary"
         value={title}
         onFocus={() => setEditing(true)}
@@ -62,21 +62,25 @@ export default function Header({ agentOpen, onAgent, onScene }) {
         </Button>
       </Tip>
       <Separator orientation="vertical" className="mx-1 h-6" />
-      <Button variant={agentOpen ? 'secondary' : 'ghost'} onPress={onAgent}>
+      <Button aria-label="Agent" variant={agentOpen ? 'secondary' : 'ghost'} onPress={onAgent}>
         <Icon n="spark" />
-        Agent
+        <span className="max-[1500px]:hidden">Agent</span>
       </Button>
-      <Button variant="ghost" onPress={() => press('#hSnd')}>
+      <Button aria-label="Sounds" variant="ghost" onPress={() => press('#hSnd')}>
         <Icon n="mic" />
-        Sounds
+        <span className="max-[1500px]:hidden">Sounds</span>
       </Button>
-      <Button variant="ghost" onPress={() => press('#hWebcam')}>
+      <Button aria-label="Record webcam" variant="ghost" onPress={() => press('#hWebcam')}>
         <Icon n="rec" />
-        Record webcam
+        <span className="max-[1500px]:hidden">Record webcam</span>
       </Button>
-      <Button variant="ghost" onPress={() => press('#hScan')}>
+      <Button aria-label="Scan" variant="ghost" onPress={() => press('#hScan')}>
         <Icon n="scan" />
-        Scan
+        <span className="max-[1500px]:hidden">Scan</span>
+      </Button>
+      <Button aria-label="Connect phone" variant="ghost" onPress={() => dispatchEvent(new CustomEvent('vb-link', { detail: 'host' }))}>
+        <Icon n="share" />
+        <span className="max-[1500px]:hidden">Connect phone</span>
       </Button>
       {showInstall && (
         <Button variant="ghost" onPress={() => press('#hInstall')}>
@@ -84,11 +88,11 @@ export default function Header({ agentOpen, onAgent, onScene }) {
           {install.lastChild.textContent}
         </Button>
       )}
-      <Button variant="secondary" onPress={onScene}>
+      <Button aria-label="Scene" variant="secondary" onPress={onScene}>
         <Icon n="sliders" />
-        Scene
+        <span className="max-[1500px]:hidden">Scene</span>
       </Button>
-      <Button variant="primary" onPress={() => press('#hRec')}>
+      <Button variant="primary" className="shrink-0" onPress={() => press('#hRec')}>
         <Icon n="video" />
         Export video
       </Button>

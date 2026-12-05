@@ -9,6 +9,7 @@ import Header from './Header.jsx';
 import Agent from './Agent.jsx';
 import Selected from './Selected.jsx';
 import Scene from './Scene.jsx';
+import Link from './Link.jsx';
 
 const KEY = 'vision-agent';
 
@@ -35,6 +36,7 @@ function App({ slots }) {
       {agent && createPortal(<Agent onClose={() => showAgent(false)} />, slots.agent)}
       {createPortal(<Selected />, slots.side)}
       <Scene open={scene} onOpenChange={setScene} />
+      <Link />
     </>
   );
 }

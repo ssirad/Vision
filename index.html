@@ -236,6 +236,12 @@ main{background:#dddfe3}
 /* Inside mode controls in the app palette */
 #joy{background:rgba(255,255,255,.7)!important;border:1px solid rgba(17,24,28,.12)!important;box-shadow:0 4px 18px rgba(17,24,28,.12)}#joy i{background:#0485f7!important;box-shadow:0 2px 8px rgba(4,133,247,.4)}
 #inBar .pill,#exitIn{background:rgba(255,255,255,.95)!important;color:#11181c;border:1px solid rgba(17,24,28,.1)}#inBar .pill.on,#inRec.on{background:#0485f7!important;color:#fff!important;border-color:#0485f7}
+/* camera screen: performer mode shows only recording, room mode only scanning */
+#app.cammode:not(.camroom) :is(#cScan,#vpScan,#vpI),#app.cammode:not(.camroom) label:has(>#vpI),#app.cammode:not(.camroom) label:has(>#fbI){display:none!important}
+#app.camroom :is(#cRec,#vpRec),#app.camroom label:has(>#vpV),#app.camroom label:has(>#fbV){display:none!important}
+/* left tool rail: never cut on short screens; compact buttons, scroll if still too tall */
+.rail{max-height:calc(100% - 80px);overflow-y:auto;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+@media (max-height:820px){.rail{top:62px;gap:2px;padding:4px}.rail button{min-height:46px!important;font-size:10px!important}.rail button svg{width:19px;height:19px}.rail .grip{min-height:12px;padding:2px 0}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 <link rel="stylesheet" href="assets/vision-ui.css">
@@ -278,7 +284,7 @@ main{background:#dddfe3}
  <div id="recBadge"><i></i>REC · drag anything to record its move · tap ● to stop</div>
  <div id="modeSeg" role="tablist" aria-label="Mode"><button data-m="edit" class="on">Edit</button><button data-m="camera">Record camera</button></div>
  <div id="miniTl" aria-label="Scrub"><i></i><b></b></div>
- <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Point the camera at the room. People and objects are recognised live.</div>
+ <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Starting the camera…</div>
   <div id="vpBar"><p id="vpNote">On Vision Pro the live camera shows your Persona. To capture the room, record a video with the top button of Vision Pro, then choose it here.</p>
    <div class="row"><button class="btn pri recBtn" id="vpRec"><span data-i="rec"></span>Start recording</button><button class="btn" id="vpScan"><span data-i="scan"></span>Scan room</button>
    <label class="btn"><span data-i="video"></span>Performer video<input type="file" id="vpV" accept="video/*" class="hide"></label>
@@ -322,6 +328,7 @@ main{background:#dddfe3}
   <div class="pn" id="p-obj" data-title="Selected"></div>
 
   <div class="pn" id="p-cap">
+   <div class="row"><button class="btn" id="linkPC" onclick="dispatchEvent(new Event('vb-link'))"><span data-i="share"></span><span id="linkPCt">Connect to PC</span></button></div>
    <h3 style="margin-top:4px">Room</h3>
    <p class="note">Scan the room: finds the furniture and objects and puts them in the scene. People are left out.</p>
    <div class="row">
@@ -440,7 +447,7 @@ import {cleanTrack, cleanPositions, stabilizeFeet, describeTrack} from './motion
 import {OrbitControls} from 'three/addons/OrbitControls.js';
 {
 // ---------- icons ----------
-const I={undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+const I={share:'<rect x="7" y="2" width="10" height="16" rx="2"/><path d="M11 15h2"/><path d="M3 21h18"/><path d="M12 18v3"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
 sel:'<path d="m5 4 6.5 16 2.3-6.7L20.5 11z"/>',person:'<circle cx="12" cy="5" r="2.6"/><path d="M12 8.5v6.5M7 11.5l5-2 5 2M9 22l3-7 3 7"/>',
 cam:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>',set:'<path d="M3 18v-6h18v6M3 15h18M5 12V8h6v4M5 18v2M19 18v2"/>',
 mark:'<path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -675,6 +682,8 @@ function humanize(src){const P=Float32Array.from(src),g=(i,v=hv())=>v.set(P[i*3]
  const sc2=hv().copy(pc).addScaledVector(sp,HB.spine);shift(UPPER,hv().subVectors(sc2,sc));
  // shoulders: level-ish, sensible width
  const ss=hv().subVectors(g(11),g(12));const sw=Math.min(.42,Math.max(.32,ss.length()));ss.addScaledVector(sp,-ss.dot(sp)).normalize();if(!isFinite(ss.x))ss.copy(hs);
+ // a real spine twists at most ~40 degrees between hips and shoulders
+ {const hp=hv().copy(hs).addScaledVector(sp,-hs.dot(sp)).normalize();if(isFinite(hp.x)&&ss.dot(hp)<Math.cos(.7)){const ax=hv().crossVectors(hp,ss).dot(sp)<0?-1:1;ss.copy(hp).applyAxisAngle(sp,.7*ax).normalize()}}
  const sL=hv().copy(sc2).addScaledVector(ss,sw/2),sR=hv().copy(sc2).addScaledVector(ss,-sw/2);
  shift([11,13,15,17,19,21],hv().subVectors(sL,g(11)));shift([12,14,16,18,20,22],hv().subVectors(sR,g(12)));
  const fwd=hv().crossVectors(ss,sp).normalize();
@@ -692,6 +701,7 @@ function humanize(src){const P=Float32Array.from(src),g=(i,v=hv())=>v.set(P[i*3]
   const e=hv().copy(s0).addScaledVector(ua,HB.ua);
   const fa=hv().subVectors(g(W),g(E)).normalize();if(!isFinite(fa.x))fa.copy(ua);
   if(fa.dot(ua)>.96)fa.addScaledVector(fwd,.3).addScaledVector(ua,-.05).normalize();
+  if(fa.dot(ua)<-.87){fa.addScaledVector(ua,-.87-fa.dot(ua)).normalize()}
   const w=hv().copy(e).addScaledVector(fa,HB.fa);
   const knuck=hv().addVectors(g(IX),g(PK)).multiplyScalar(.5),hd0=hv().subVectors(knuck,g(W)).normalize();
   const hd=hv().copy(fa).lerp(isFinite(hd0.x)?hd0:fa,.35).normalize();
@@ -702,12 +712,21 @@ function humanize(src){const P=Float32Array.from(src),g=(i,v=hv())=>v.set(P[i*3]
  // legs: fixed bone lengths, feet keep their shape at the ankle
  for(const[H,K,A,HE,TO]of[[23,25,27,29,31],[24,26,28,30,32]]){const h=g(H),ft=[g(HE).sub(g(A)),g(TO).sub(g(A))];
   const th=hv().subVectors(g(K),h).normalize();if(!isFinite(th.x))th.set(0,-1,0);const k=hv().copy(h).addScaledVector(th,HB.th);
-  const sh=hv().subVectors(g(A),g(K)).normalize();if(!isFinite(sh.x))sh.copy(th);const a=hv().copy(k).addScaledVector(sh,HB.sh);
+  const sh=hv().subVectors(g(A),g(K)).normalize();if(!isFinite(sh.x))sh.copy(th);
+  {const n=hv().crossVectors(hs,th).normalize(),fl=hv().crossVectors(th,sh).dot(hs);if(isFinite(n.x)&&fl<0)sh.addScaledVector(n,-2*sh.dot(n)).normalize();if(sh.dot(th)<-.87)sh.addScaledVector(th,-.87-sh.dot(th)).normalize()}
+  const a=hv().copy(k).addScaledVector(sh,HB.sh);
   put(K,k);put(A,a);put(HE,hv().copy(a).add(ft[0]));put(TO,hv().copy(a).add(ft[1]))}
  // stand on the floor
  let mn=9;for(const i of[27,28,29,30,31,32])mn=Math.min(mn,P[i*3+1]);for(let i=0;i<33;i++)P[i*3+1]-=mn;
  return P}
-function humanFrame(fr,i){let c=HUM.get(fr);if(!c){c=[];HUM.set(fr,c)}return c[i]||(c[i]=humanize(fr[i]))}
+function smoothTrack(F,ids){const n=F.length,W=[1,4,6,4,1],src=F.map(f=>Float32Array.from(f));
+ for(let i=0;i<n;i++)for(const j of ids)for(let c=0;c<3;c++){let sum=0,ws=0;for(let d=-2;d<=2;d++){const k=i+d;if(k<0||k>=n)continue;sum+=src[k][j*3+c]*W[d+2];ws+=W[d+2]}F[i][j*3+c]=sum/ws}}
+// captured motion: anatomical corrections per frame, then smoothed in time so nothing jitters or snaps
+function humanTrack(fr){const F=fr.map(humanize),ALL=[...Array(33).keys()],FINE=[0,1,2,3,4,5,6,7,8,9,10,15,16,17,18,19,20,21,22];
+ if(F.length>4){smoothTrack(F,ALL);smoothTrack(F,FINE);
+  for(const P of F){let mn=9;for(const i of[27,28,29,30,31,32])mn=Math.min(mn,P[i*3+1]);for(let i=0;i<33;i++)P[i*3+1]-=mn}}
+ return F}
+function humanFrame(fr,i){let c=HUM.get(fr);if(!c){c=humanTrack(fr);HUM.set(fr,c)}return c[i]}
 function personPose(o,f){const t=secs(f);let act=null;for(const a of o.acts||[])if(f>=a.f0&&f<=a.f1)act=a;
  if(act&&act.a==='mocap'&&act.frames){const fr=act.frames,i=Math.max(0,Math.min(fr.length-1,f-act.f0));return humanFrame(fr,i)}
  const idle=poseFrom(PROC.idle(t));if(!act||!PROC[act.a])return idle;
@@ -1157,6 +1176,7 @@ function finish(tracks,N,isVideo,objs,options={}){
   S.objects.push(o);makeNode(o);people.push(o);S.end=Math.max(S.end,fs+N)});
  if(place&&(people.length||objs.length)&&!S.objects.some(o=>o.name==='Scan cam')){const c=newObj('camera','Scan cam',0,SCAN.camZ,180,{lens:26});c.base.p[1]=scanH();S.objects.push(c);makeNode(c)}
  applyFrame();drawDope();save();if(people[0]||made[0])select(people[0]||made[0]);
+ dispatchEvent(new CustomEvent('vb-made',{detail:{fps:S.fps,list:[...made,...people].map(o=>JSON.parse(JSON.stringify(o)))}}));
  const msg=[people.length?`${people.length} ${people.length>1?'people':'person'} (${people.map(o=>o.name).join(', ')})`:'',objs.length?`${objs.length} object${objs.length>1?'s':''} (${[...new Set(objs.map(o=>o.nm))].join(', ')})`:''].filter(Boolean).join(' and ');
  capT.textContent=msg?`Done: placed ${msg}${place?' where they are in the shot':''}. Press play.`:'Nothing recognised. Try more light and keep people head to feet in the frame.';if(msg)toast('Scan done');return people}
 let capturePending=false;
@@ -1338,7 +1358,7 @@ async function capture(file,isVideo,{source='Video upload',seconds,autoplay=fals
 $('#capV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true)};
 $('#capI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,false,{mode:'room'})};
 $('#roomV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true,{mode:'room'})};
-$('#roomLive').onclick=()=>camMode(true);
+$('#roomLive').onclick=()=>camMode(true,'room');
 $('#capLive').onclick=$('#hWebcam').onclick=()=>camMode(true);
 
 // ---------- glasses / XR ----------
@@ -1561,7 +1581,9 @@ mini.addEventListener('pointerdown',e=>{miniDrag=true;mini.setPointerCapture(e.p
 // ---- Camera mode: live scan of the room into the scene ----
 let CM=null,CMf='environment';const camV=$('#camV'),camC=$('#camC'),cctx=camC.getContext('2d');
 $$('#modeSeg button').forEach(b=>b.onclick=()=>camMode(b.dataset.m==='camera'));
-function camMode(on){if(on&&view==='inside')setView('3d');app.classList.toggle('cammode',on);$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===(on?'camera':'edit')));
+// camera screen has two separate jobs: 'people' records only the performer (no objects), 'room' scans only furniture and objects
+let camKind='people';
+function camMode(on,kind='people'){if(on&&view==='inside')setView('3d');if(on&&kind!==camKind&&CM)camStop();camKind=kind;app.classList.toggle('camroom',on&&kind==='room');app.classList.toggle('cammode',on);$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===(on?'camera':'edit')));
  if(!on){camStop();fit();return}closeSheet();app.classList.remove('agentOpen');$('#tAgent').classList.remove('on');stop();camStart()}
 function camStop(){if(CM){cancelAnimationFrame(CM.raf);if(CM.rec){clearTimeout(CM.rec.timer);CM.rec.cancelled=true;if(CM.rec.recorder.state==='recording')CM.rec.recorder.stop()}CM.stream&&CM.stream.getTracks().forEach(t=>t.stop());CM=null}camV.srcObject=null;cctx.clearRect(0,0,camC.width,camC.height);recBtn(false)}
 function recBtn(on){for(const b of[$('#cRec'),$('#vpRec')]){b.classList.toggle('on',on);b.lastChild.textContent=on?'Stop':'Start recording'}}
@@ -1569,8 +1591,9 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
  let stream;try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CMf,width:{ideal:1280}},audio:false})}catch(e){if(CM===me){CM=null;fb.classList.add('on')}return}
  if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
  $('#camMsg').textContent='Loading the detectors…';
- try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
- if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room adds the furniture and objects. Start recording captures the performer’s movement.';
+ const room=camKind==='room';
+ try{if(room)await getOD();else{me.L=await getLM(+$('#capN').value);await me.L.setOptions({runningMode:'VIDEO'})}}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
+ if(CM!==me)return;me.ready=true;$('#camMsg').textContent=room?'Point at the room and move slowly. Only furniture and objects are detected. Press Scan room.':'Frame the performer head to feet. Only people are recorded. Press Start recording.';
  me.dets=[];me.mem=[];me.lastT=0;me.lastOD=0;
  const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec;
   if(rec){
@@ -1579,14 +1602,14 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
    return;
   }
   if(t-me.lastT<1000/15)return;me.lastT=t;
-  let r;try{r=me.L.detectForVideo(camV,t)}catch(_){return}me.r=r;me.W=W;me.H=H;
-  if(t-me.lastOD>450&&!rec){me.lastOD=t;try{me.dets=memDets(me.mem,scanObjects(camV,W,H),t)}catch(_){}}
+  let r={landmarks:[]};if(!room){try{r=me.L.detectForVideo(camV,t)}catch(_){return}}me.r=r;me.W=W;me.H=H;
+  if(room&&t-me.lastOD>450){me.lastOD=t;try{me.dets=memDets(me.mem,scanObjects(camV,W,H),t)}catch(_){}}
   const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=(desk||VP?Math.min:Math.max)(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
   cctx.lineWidth=3;cctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
   (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
-  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=`I see ${np} ${np===1?'person':'people'} and ${me.dets.length} object${me.dets.length===1?'':'s'}. Scan room adds the objects; Start recording captures the performer.`};
+  const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=room?`I see ${me.dets.length} object${me.dets.length===1?'':'s'}. Press Scan room to add them.`:`I see ${np} ${np===1?'person':'people'}. Press Start recording: only their movement is captured.`};
  me.raf=requestAnimationFrame(loop)}
-$('#cScan').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
+$('#cScan').onclick=()=>{if(!CM||!CM.W){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
  const objs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);camMode(false);addRoom(objs)};
 $('#cRec').onclick=()=>{
  if(capturePending){toast('Wait for the current take to finish');return}
@@ -1634,9 +1657,16 @@ S=DEF();load(saved&&Array.isArray(saved.objects)?saved:DEF());updUndo();
 shell();
 // ---------- bridge for the HeroUI interface (ui/ -> assets/vision-ui.js) ----------
 // It reads state from here; it changes things through the same controls and handlers as the classic panels.
+// objects sent from a linked phone: new ids and names, timing converted to this scene's frame rate
+function importObjects(list,fps){if(!Array.isArray(list)||!list.length)return[];const k=(fps&&fps!==S.fps)?S.fps/fps:1,F=f=>Math.round(f*k);pushUndo();const made=[];
+ for(const src of list){if(!src||!KIND[src.kind])continue;const o=JSON.parse(JSON.stringify(src));o.id=uid();if(S.objects.some(x=>x.name===o.name))o.name=nextName(o.kind);
+  o.keys=(o.keys||[]).map(q=>({...q,f:F(q.f)}));o.acts=(o.acts||[]).map(a=>{const b={...a,f0:F(a.f0),f1:F(a.f1)};delete b.takeId;
+   if(a.frames&&k!==1){const n=Math.max(1,Math.round(a.frames.length*k));b.frames=Array.from({length:n},(_,i)=>a.frames[Math.min(a.frames.length-1,Math.round(i/k))])}return b});
+  S.objects.push(o);makeNode(o);made.push(o);for(const a of o.acts)S.end=Math.max(S.end,a.f1);for(const q of o.keys)S.end=Math.max(S.end,q.f)}
+ applyFrame();drawDope();save();if(made[0])select(made.find(o=>o.kind==='person')||made[0]);return made}
 var vbQ=0;function vbPing(){if(vbQ)return;vbQ=requestAnimationFrame(()=>{vbQ=0;dispatchEvent(new Event('vb'))})}
 window.VB={get S(){return S},get sel(){return sel},get frame(){return frame},get view(){return view},get desk(){return desk},get playing(){return playing},
- KIND,ACTIONS,EL_V,VOICES,STANDALONE,svg,secs,hash,evalObj:o=>evalObj(o,frame),rows:()=>rowsOf(),select:id=>select(S.objects.find(o=>o.id===id)||null)};
+ KIND,ACTIONS,EL_V,VOICES,STANDALONE,svg,secs,hash,toast,importObjects,evalObj:o=>evalObj(o,frame),rows:()=>rowsOf(),select:id=>select(S.objects.find(o=>o.id===id)||null)};
 dispatchEvent(new Event('vb-ready'));
 // ---------- movable panels ----------
 let UI={};try{UI=JSON.parse(localStorage.getItem('space-director-ui')||'{}')}catch(_){}
