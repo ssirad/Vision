@@ -195,6 +195,59 @@ input,select,textarea,.act,.log .u{background:#fff}input::placeholder,textarea::
 #miniTl i{background:rgba(255,255,255,.75)!important}
 @media(min-width:900px) and (min-height:521px){#app{grid-template-columns:minmax(0,1fr) 340px}main{margin:8px 0 0 8px;border-radius:14px;overflow:hidden}#side{margin:8px 8px 0;border:1px solid var(--line);border-radius:14px}#tl{grid-column:1/3;margin:8px;border:1px solid var(--line);border-radius:14px}}
 
+
+/* ---------- HeroUI look (design tokens of HeroUI's light theme, in plain CSS) ---------- */
+:root{--acc:#006FEE;--key:#006FEE;--sel:#006FEE;--mag:#7828C8;--ink:#11181C;--mute:#71717A;--line:#e4e4e7;--panel:#fff;--panel2:#f4f4f5;--bg:#f4f4f5;
+ --hs:0 0 5px 0 rgba(0,0,0,.02),0 2px 10px 0 rgba(0,0,0,.06),0 0 1px 0 rgba(0,0,0,.3);--hm:0 0 15px 0 rgba(0,0,0,.03),0 2px 30px 0 rgba(0,0,0,.08),0 0 1px 0 rgba(0,0,0,.3)}
+html,body{background:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{background:rgba(255,255,255,.75);backdrop-filter:saturate(150%) blur(16px);border-bottom:1px solid var(--line)}
+.logo{background:var(--acc);color:#fff}
+#title{background:transparent!important;border:2px solid transparent;border-radius:12px}#title:hover{background:#f4f4f5!important}#title:focus{border-color:var(--acc)}
+.btn{min-height:40px;border-radius:12px;border:0;background:#e4e4e7;color:var(--ink);font-weight:500;font-size:14px;padding:0 16px;box-shadow:none;transition:transform .1s,background .15s}
+.btn:hover{background:#d4d4d8}.btn.pri{background:var(--acc);color:#fff}.btn.pri:hover{background:#005BC4}
+.btn.dan{background:#FEE7EF;color:#C20E4D}.btn.dan:hover{background:#FDD0DF}
+.btn:active,.hb:active,.cb:active,.tile:active,.pill:active,.ib:active{transform:scale(.97)}
+.hb{border:0;background:transparent;border-radius:12px;font-weight:500;box-shadow:none}.hb:hover{background:#f4f4f5}.hb.on{background:#E6F1FE;color:#005BC4}
+#hRec{background:var(--acc);color:#fff}#hRec:hover{background:#005BC4}
+.ib{border-radius:12px}.ib:hover{background:#f4f4f5}.ib.on{background:var(--acc);color:#fff}
+input,select,textarea{background:#f4f4f5;border:2px solid transparent;border-radius:12px;color:var(--ink);min-height:40px;font-size:14px;transition:background .15s,border-color .15s}
+input:hover,select:hover,textarea:hover{background:#e4e4e7}input:focus,select:focus,textarea:focus{outline:none;background:#f4f4f5;border-color:var(--acc)}
+input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{accent-color:var(--acc)}
+#agentBar input,#agentBar input:hover,#agentBar input:focus{background:transparent;border-color:transparent}
+.f{font-weight:500;color:var(--ink)}h3{color:var(--mute);font-weight:600;font-size:12px}.note{color:var(--mute)}
+.tile{background:#fff;border:0;box-shadow:var(--hs);border-radius:14px;font-weight:500}.tile:hover{background:#f4f4f5}
+.pill{border:0;background:#f4f4f5;font-weight:500;box-shadow:none}.pill:hover{background:#e4e4e7}.pill.on{background:var(--acc);color:#fff}
+.chip{border:0;background:#f4f4f5;color:var(--ink)}.chip:hover{background:#e4e4e7}
+.it{background:transparent;border:0;border-radius:12px}.it:hover{background:#f4f4f5}.it.on{background:#E6F1FE;color:#005BC4}
+.act{background:#f4f4f5;border-radius:12px}
+.log div{background:#f4f4f5;border-radius:14px}.log .u{background:#E6F1FE;border:0;color:#002E62}
+.prog{background:#e4e4e7}.prog i{background:var(--acc)}
+#sheet,#agentBar,#selChip{background:rgba(255,255,255,.94);border:0;box-shadow:var(--hm);border-radius:14px}
+.rail{background:rgba(255,255,255,.9);border:0;box-shadow:var(--hm);border-radius:14px}.rail button{border-radius:12px;color:#52525b;font-weight:500}.rail button:hover{background:#f4f4f5}.rail button.on{background:var(--acc);color:#fff}
+.seg{background:#f4f4f5;border:0;box-shadow:var(--hs);border-radius:12px;padding:4px}.seg button{border-radius:9px;color:var(--mute);font-weight:500}.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--hs)}
+#modeSeg{background:#f4f4f5!important;border:0!important;box-shadow:var(--hs)}#modeSeg button{color:var(--mute)!important}#modeSeg button.on{background:#fff!important;color:var(--ink)!important;box-shadow:var(--hs)}
+.cb{border:0;background:#f4f4f5;box-shadow:none}.cb.on{background:var(--acc);color:#fff}
+#tbar{background:rgba(255,255,255,.94);border-top:1px solid var(--line)}
+#tl{background:#fff}#dw{background:#f4f4f5;border:0}#tPlay{background:var(--acc);border-radius:12px}#tPlay:hover{background:#005BC4}
+#toast{background:#11181C;color:#fff;border:0;box-shadow:var(--hm)}
+.lb{background:rgba(17,24,28,.8)}.lb.s,.lb.m{background:var(--acc);color:#fff}
+/* ---------- desktop: agent column on the left, inspector on the right ---------- */
+#agentSide{display:none}
+@media(min-width:900px) and (min-height:521px){
+ #app{grid-template-columns:310px minmax(0,1fr) 320px!important;grid-template-rows:auto minmax(0,1fr) auto}
+ header{grid-column:1/-1}
+ #agentSide{display:flex;flex-direction:column;grid-column:1;grid-row:2;margin:8px 0 0 8px;overflow:hidden}
+ main{grid-column:2!important;grid-row:2;margin:8px 0 0 8px!important;border-radius:14px;overflow:hidden;background:#e4e4e7;box-shadow:var(--hs)}
+ #side{grid-column:3!important;grid-row:2!important;margin:8px 8px 0 8px!important}
+ #side,#agentSide{background:#fff;border:0!important;box-shadow:var(--hs);border-radius:14px}
+ #agentSide .pn,#side .pn{display:block!important;padding:18px!important;overflow:auto}
+ #agentSide .pn::before,#side .pn::before{content:attr(data-title);display:block;font:600 16px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;letter-spacing:-.01em;margin-bottom:6px}
+ #agentSide #p-dir{flex:1 1 auto}#side #p-obj{flex:1 1 auto;max-height:none;border-bottom:0}
+ #tl{grid-column:1/-1!important;grid-row:3;margin:8px!important;border:0!important;border-radius:14px;box-shadow:var(--hs)}
+ #app.agentHidden{grid-template-columns:minmax(0,1fr) 320px!important}#app.agentHidden #agentSide{display:none}#app.agentHidden main{grid-column:1!important}#app.agentHidden #side{grid-column:2!important}
+ #app.inside{grid-template-columns:minmax(0,1fr)!important}#app.inside #agentSide,#app.inside #side{display:none}#app.inside main{grid-column:1/-1!important;margin:0!important;border-radius:0}
+}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 </head>
@@ -205,6 +258,7 @@ input,select,textarea,.act,.log .u{background:#fff}input::placeholder,textarea::
  <input id="title" value="Window walk" aria-label="Scene title">
  <button class="ib" id="undo" data-i="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
  <button class="ib" id="redo" data-i="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
+ <button class="hb dk" id="hAgent" title="Show or hide the agent"><span data-i="spark"></span><b>Agent</b></button>
  <button class="hb dk" id="hSnd"><span data-i="mic"></span><b>Sounds</b></button>
  <button class="hb dk" id="hScan"><span data-i="scan"></span><b>Scan</b></button>
  <button class="hb dk" id="hRec"><span data-i="video"></span><b>Export video</b></button>
@@ -342,7 +396,8 @@ input,select,textarea,.act,.log .u{background:#fff}input::placeholder,textarea::
   </div>
  </section>
 </main>
-<aside id="side" aria-label="Inspector and agent"></aside>
+<aside id="agentSide" aria-label="Agent"></aside>
+<aside id="side" aria-label="Inspector"></aside>
 <section id="tl" aria-label="Timeline">
  <div class="tb">
   <button class="ib" id="tStart" data-i="start" aria-label="Go to start"></button>
@@ -712,7 +767,7 @@ new ResizeObserver(()=>drawDope()).observe($('#dw'));
 
 // ---------- sheet & tabs ----------
 let curTab=null;const TT={snd:'Sounds',menu:'Menu',dir:'Director',obj:'Selected',cap:'Scan the space',scene:'Scene',add:'Add'};
-function openTab(t){const sh=$('#sheet'),wide=false;if(desk&&view!=='inside'&&(t==='obj'||t==='dir')){$('#p-'+t).scrollIntoView({block:'nearest'});if(t==='dir')$('#ask').focus();return}if(curTab===t&&sh.classList.contains('open')&&!wide){sh.classList.remove('open');curTab=null;markTabs();return}
+function openTab(t){const sh=$('#sheet'),wide=false;if(desk&&view!=='inside'&&(t==='obj'||t==='dir')){if(t==='dir'&&app.classList.contains('agentHidden'))agentShow(true);$('#p-'+t).scrollIntoView({block:'nearest'});if(t==='dir')$('#ask').focus();return}if(curTab===t&&sh.classList.contains('open')&&!wide){sh.classList.remove('open');curTab=null;markTabs();return}
  curTab=t;$$('.pn').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#shT').textContent=TT[t];sh.classList.add('open');markTabs();renderPanel()}
 function markTabs(){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===curTab));$$('.rail button').forEach(b=>b.classList.toggle('on',curTab==='add'?b.dataset.c===addCat:b.dataset.c==='select'))}
 $$('nav button').forEach(b=>b.onclick=()=>openTab(b.dataset.t));
@@ -1192,7 +1247,7 @@ $('#inRec').onclick=async()=>{const b=$('#inRec');
 // ---------- app shell: desktop (inspector + agent docked) / phone (agent bar + chip) ----------
 let desk=false;const objShown=()=>desk||curTab==='obj';const mq=matchMedia('(min-width:900px) and (min-height:521px)');
 function shell(){desk=mq.matches;const side=$('#side'),sh=$('#sheet');
- if(desk){side.append($('#p-obj'),$('#p-dir'));if(curTab==='obj'||curTab==='dir'){sh.classList.remove('open');curTab=null}}
+ if(desk){side.append($('#p-obj'));$('#agentSide').append($('#p-dir'));if(curTab==='obj'||curTab==='dir'){sh.classList.remove('open');curTab=null}}
  else{sh.insertBefore($('#p-obj'),$('#p-cap'));sh.insertBefore($('#p-dir'),$('#p-obj'))}
  if(S)renderPanel();R.setSize(main.clientWidth,main.clientHeight,false)}
 mq.addEventListener('change',shell);
@@ -1295,6 +1350,10 @@ for(const[id,v]of[['#vpI',false],['#vpV',true]])$(id).onchange=e=>{const f=e.tar
 let saved=null;try{saved=JSON.parse(localStorage.getItem('vision-1')||'null')}catch(_){}
 S=DEF();load(saved&&Array.isArray(saved.objects)?saved:DEF());updUndo();
 shell();
+// agent column on desktop: shown by default, hidden with the Agent button, remembered
+function agentShow(on){app.classList.toggle('agentHidden',!on);$('#hAgent').classList.toggle('on',on);try{localStorage.setItem('vision-agent',on?'1':'0')}catch(_){}fit()}
+agentShow((()=>{try{return localStorage.getItem('vision-agent')!=='0'}catch(_){return true}})());
+$('#hAgent').onclick=()=>agentShow(app.classList.contains('agentHidden'));
 // ---------- movable panels ----------
 let UI={};try{UI=JSON.parse(localStorage.getItem('space-director-ui')||'{}')}catch(_){}
 function place(el,k){const r=UI[k];if(!r)return;const W=main.clientWidth,H=main.clientHeight;el.classList.add('moved');el.style.left=Math.max(0,Math.min(W-60,r.x*W))+'px';el.style.top=Math.max(0,Math.min(H-40,r.y*H))+'px'}
