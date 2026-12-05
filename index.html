@@ -363,7 +363,7 @@ async function claudeCall(input){const key=LS('sd-api-key');if(!key)throw{code:'
  if(!Anthropic)Anthropic=(await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.9.0/+esm')).default;
  const client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});
  const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
- const res=await client.beta.messages.create({model:LS('sd-model')||'claude-opus-5-5',max_tokens:16000,output_config:{effort:'low'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default',messages:msgs});
+ const res=await client.beta.messages.create({model:LS('sd-model')||'claude-sonnet-5-5',max_tokens:16000,output_config:{effort:'low'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default',messages:msgs});
  if(res.stop_reason==='refusal')throw{code:'refusal',message:'The model declined this request'};
  return{text:res.content.filter(b=>b.type==='text').map(b=>b.text).join(''),truncated:res.stop_reason==='max_tokens'}}
 const SHIM={
@@ -1114,7 +1114,7 @@ $('#quick').addEventListener('focus',()=>{if(curTab&&curTab!=='dir'){$('#sheet')
 use('dictation').then(d=>{if(!d)return;$('#qMic').classList.remove('hide');$('#qMic').onclick=()=>{openTab('dir');$('#mic').click()}});
 $('#hScan').onclick=()=>openTab('cap');$('#hSnd').onclick=()=>openTab('snd');$('#hScene').onclick=()=>openTab('scene');$('#hRec').onclick=()=>$('#exV').click();
 use('desktop').then(async d=>{try{if(!d||!d.install||d.fs)return;const st=await d.install.state();const b=$('#hInstall');if(st==='available'){b.classList.remove('hide');b.onclick=()=>d.install.request().catch(()=>{})}else if(st==='installed'&&d.install.open){b.classList.remove('hide');b.lastChild.textContent='Open app';b.onclick=()=>d.install.open()}}catch(_){}});
-if(STANDALONE){$('#aiBox').classList.remove('hide');$('#apiKey').value=LS('sd-api-key')||'';$('#apiModel').value=LS('sd-model')||'claude-opus-5-5';
+if(STANDALONE){$('#aiBox').classList.remove('hide');$('#apiKey').value=LS('sd-api-key')||'';$('#apiModel').value=LS('sd-model')||'claude-sonnet-5-5';
  $('#apiSave').onclick=()=>{const k=$('#apiKey').value.trim();LS('sd-api-key',k||null);dirNote();toast(k?'API key saved in this browser':'API key removed')};$('#apiModel').onchange=e=>LS('sd-model',e.target.value);
  $('#elKey').value=LS('sd-el-key')||'';$('#elVoice').value=LS('sd-el-voice')||'';$('#elModel').value=LS('sd-el-model')||'';$('#spk').checked=LS('sd-speak')==='1';
  $('#elSave').onclick=()=>{LS('sd-el-key',$('#elKey').value.trim()||null);LS('sd-el-voice',$('#elVoice').value.trim()||null);LS('sd-el-model',$('#elModel').value.trim()||null);toast('Voice settings saved in this browser')};
