@@ -28,6 +28,22 @@ The live camera, motion sensors and install prompts need **HTTPS**. GitHub Pages
 - **Camera** mode opens the back camera and recognises people and objects live. **Scan room** puts what it sees in the scene; **Record people** captures how they move. The live camera needs HTTPS (GitHub Pages is fine). Where it is blocked, take a photo or video instead.
 - Landscape works too: the menu and panels open on the right.
 
+## Record people
+
+In Camera mode, tap **Record people**, perform the take, then tap **Stop**.
+Keep the camera steady and the performer's feet in frame. **Settings → Scene
+Pool** shows the take's analysis, including coverage and cues such as turns,
+raised arms, a lowered stance or tracking gaps. Vision then adds the captured
+motion as editable actor tracks and plays the scene.
+
+The recording is processed in the browser. Recorded clips and video uploads use
+[MediaPipe Pose Landmarker Heavy](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task) with a Lite fallback. The heavier model is
+loaded only when analyzing a recording or upload. Joint filtering, short-gap
+interpolation and planted-foot correction help stabilize the motion. If a body
+part is hidden, the animation can only estimate its movement. Take summaries
+and actor motion save with the scene. The source clip is not uploaded or saved
+to the project file.
+
 ## Record moves
 
 The app starts empty, like a new Blender file. Add something with **+** (phone) or the left bar (computer). Then press **Rec** (the red dot): the timeline plays and whatever you drag is recorded as it moves, with keys every couple of frames. People walk or run automatically while they move and turn to face where they go. Press the dot again to stop, then play it back. Recording again over the same time replaces that object's move. **Load demo scene** in Settings brings back the example.

@@ -372,6 +372,8 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
     <label class="f" style="flex:1">Frame rate<select id="fps"><option>24</option><option>30</option></select></label>
    </div>
    <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="optRoom">Room walls</label><label class="row" style="margin:0"><input type="checkbox" id="optLab">Labels</label><label class="row" style="margin:0"><input type="checkbox" id="optFr">Camera cones</label></div>
+   <h3>Scene Pool</h3>
+   <div class="acts" id="sceneTakes" aria-live="polite"></div>
    <h3>Export</h3>
    <div class="row">
     <button class="btn pri" id="exV"><span data-i="video"></span>Record video</button>
@@ -437,6 +439,7 @@ input::placeholder,textarea::placeholder{color:#a1a1aa}input[type=checkbox]{acce
 
 <script type="module">
 import * as THREE from 'three';
+import {cleanTrack, cleanPositions, stabilizeFeet, describeTrack} from './motion-cleanup.mjs';
 import {OrbitControls} from 'three/addons/OrbitControls.js';
 {
 // ---------- icons ----------
@@ -680,8 +683,8 @@ function load(data,keepSel){const sid=sel&&sel.id;for(const id of[...nodes.keys(
 $('#undo').onclick=()=>{if(!U.length)return;RDO.push(snap());load(JSON.parse(U.pop()),true);updUndo()};
 $('#redo').onclick=()=>{if(!RDO.length)return;U.push(snap());load(JSON.parse(RDO.pop()),true);updUndo()};
 let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('vision-1',snap())}catch(e){try{const c=JSON.parse(snap());c.objects.forEach(o=>o.acts=o.acts.filter(a=>a.a!=='mocap'));localStorage.setItem('space-director-1',JSON.stringify(c));toast('Saved without captured motion (too big for this browser)')}catch(_){}}},400)}
-const DEF=()=>({title:'Untitled scene',fps:24,end:240,room:false,labels:true,cones:true,notes:'',log:[],objects:[],sounds:[]});
-function syncScene(){$('#title').value=S.title;room.userData.w1.visible=room.userData.w2.visible=room.userData.fl.visible=grid.visible=S.room;$('#notes').value=S.notes||'';renderLog()}
+const DEF=()=>({title:'Untitled scene',fps:24,end:240,room:false,labels:true,cones:true,notes:'',log:[],takes:[],objects:[],sounds:[]});
+function syncScene(){$('#title').value=S.title;room.userData.w1.visible=room.userData.w2.visible=room.userData.fl.visible=grid.visible=S.room;$('#notes').value=S.notes||'';renderLog();renderTakes()}
 $('#title').onchange=e=>{S.title=e.target.value;save()};$('#notes').oninput=e=>{S.notes=e.target.value;save()};
 
 // ---------- selection & dragging ----------
@@ -906,7 +909,9 @@ let dict=null;use('dictation').then(d=>{dict=d;if(!d)return;$('#mic').classList.
 $('#mic').onclick=()=>{if(!dict)return;if($('#mic').classList.contains('on')){dict.stop().catch(()=>{});return}dict.start().catch(e=>{if(e&&e.code==='not_granted'){$('#mic').classList.add('hide');toast('Microphone not allowed. You can still type.')}})};
 const CHIPS=['Mara walks to the window, then waves','Leo enters from the door and sits on the chair','Cam A follows Mara with a 50 mm lens','Add a sofa against the back wall','Everyone dances for 3 seconds','Put a close-up camera on Leo'];
 $('#chips').innerHTML=CHIPS.map(c=>`<button class="chip">${esc(c)}</button>`).join('');$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b){$('#ask').value=b.textContent;$('#ask').focus()}};
-function sceneText(){return S.objects.map(o=>{const st=evalObj(o,frame);let x=`- ${o.name} (${o.kind}) x=${st.p[0].toFixed(1)} z=${st.p[2].toFixed(1)} turn=${Math.round(st.r[1])}`;if(o.kind==='camera')x+=` y=${st.p[1].toFixed(1)} lens=${o.lens}mm${o.look?' follows '+(S.objects.find(t=>t.id===o.look)||{}).name:''}`;if(o.acts.length)x+=` actions: ${o.acts.map(a=>`${a.a} ${secs(a.f0).toFixed(1)}-${secs(a.f1).toFixed(1)}s`).join(', ')}`;return x}).join('\n')||'(empty)'}
+function sceneText(){const objects=S.objects.map(o=>{const st=evalObj(o,frame);let x=`- ${o.name} (${o.kind}) x=${st.p[0].toFixed(1)} z=${st.p[2].toFixed(1)} turn=${Math.round(st.r[1])}`;if(o.kind==='camera')x+=` y=${st.p[1].toFixed(1)} lens=${o.lens}mm${o.look?' follows '+(S.objects.find(t=>t.id===o.look)||{}).name:''}`;if(o.acts.length)x+=` actions: ${o.acts.map(a=>`${a.a} ${secs(a.f0).toFixed(1)}-${secs(a.f1).toFixed(1)}s`).join(', ')}`;return x}).join('\n')||'(empty)';
+ const takes=(S.takes||[]).filter(t=>t.status==='in scene'||t.status==='analyzed').slice(-5);
+ return [objects,...takes.map(t=>`- Scene Pool · Take ${t.number} · starts ${t.startSeconds}s · ${takeSummary(t)}`)].join('\n')}
 function dirPrompt(text){return`You are the assistant director inside "Vision", a simple 3D blocking and previz tool. Turn the director's instruction into JSON edits for the scene. Reply with one JSON object only, no prose, no code fences.
 World: meters. Floor y=0, x to the right, z toward the front (viewer), y up. The room floor spans x -4..4 and z -3..3; back wall at z=-3, left wall at x=-4. "turn" is degrees around Y: 0 faces the front (+z), 90 faces +x, -90 faces -x, 180 faces the back wall.
 Times are in seconds. Scene length: ${secs(S.end).toFixed(1)} s. Playhead: ${secs(frame).toFixed(1)} s (start new action here unless the instruction says otherwise).
@@ -1048,10 +1053,10 @@ function drawDets(dets,s){pctx.lineWidth=3;pctx.font='600 14px -apple-system,Bli
 // match each detected person to a track by predicted hip position (x with velocity, and y), so people keep their identity when they cross or vanish for a moment
 function trackFrame(tracks,r,i,n,W,H){const used=new Set();(r.worldLandmarks||[]).forEach((w,k)=>{const L=r.landmarks[k],hx=hipX(L),hy=(L[23].y+L[24].y)/2;let best=null,bd=1e9;
  tracks.forEach((t,ti)=>{if(used.has(ti))return;const gap=Math.min(Math.max(1,i-t.li),30),d=Math.hypot(t.hx+t.vx*gap-hx,(t.hy-hy)*.6);if(d<.3+gap*.01&&d<bd){bd=d;best=ti}});
- if(best===null&&tracks.length<n){tracks.push({hx,hy,vx:0,li:i,frames:[],pos:[]});best=tracks.length-1}if(best===null)return;used.add(best);const t=tracks[best];
+ if(best===null&&tracks.length<n){tracks.push({hx,hy,vx:0,li:i,frames:[],pos:[],raw:[]});best=tracks.length-1}if(best===null)return;used.add(best);const t=tracks[best];
  if(i>t.li)t.vx=t.vx*.6+(hx-t.hx)/(i-t.li)*.4;t.hx=hx;t.hy=hy;t.li=i;
  // joints the model cannot see keep their last good position instead of jumping around
- const w2=t.lastW?w.map((p,j)=>(p.visibility??1)<.5?t.lastW[j]:p):w;t.lastW=w2;t.frames[i]=toArr(w2,.5);t.pos[i]=personSpot(L,W,H)})}
+ t.raw[i]={world:w,image:L};const w2=t.lastW?w.map((p,j)=>(p.visibility??1)<.5?t.lastW[j]:p):w;t.lastW=w2;t.frames[i]=toArr(w2,.5);t.pos[i]=personSpot(L,W,H)})}
 const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
 function fillTracks(tracks,N){for(const t of tracks)for(const key of['frames','pos']){const a=t[key];let last=null;for(let i=0;i<N;i++){if(a[i])last=a[i];else if(last)a[i]=last}const first=a.find(Boolean);for(let i=0;i<N;i++)if(!a[i])a[i]=first}
  // centred smoothing: removes jitter without making the movement lag behind
@@ -1060,47 +1065,167 @@ function fillTracks(tracks,N){for(const t of tracks)for(const key of['frames','p
   for(let i=0;i<N;i++){const b=new Float32Array(99);let ws=0;for(let k=-2;k<=2;k++){const a=at(F,i+k),wt=K[k+2];ws+=wt;for(let j=0;j<99;j++)b[j]+=a[j]*wt}for(let j=0;j<99;j++)b[j]/=ws;t.frames[i]=b}
   const M5=P.map((p,i)=>{const r=[-2,-1,0,1,2].map(k=>at(P,i+k));return{x:med(r.map(q=>q.x)),z:med(r.map(q=>q.z))}});
   for(let i=0;i<N;i++){let x=0,z=0,ws=0;for(let k=-6;k<=6;k++){const p=at(M5,i+k),wt=7-Math.abs(k);x+=p.x*wt;z+=p.z*wt;ws+=wt}t.pos[i]={...P[i],x:x/ws,z:z/ws}}}}
-function finish(tracks,N,isVideo,objs){const place=$('#capPlace').checked;pushUndo();
- if($('#capClear').checked){for(const o of S.objects.filter(o=>o.kind!=='camera'))dropNode(o.id);S.objects=S.objects.filter(o=>o.kind==='camera');sel=null}
- const fs=$('#capS').value==='p'?frame:0,made=[];
+function finish(tracks,N,isVideo,objs,options={}){
+ const place=options.place??$('#capPlace').checked;
+ if(!tracks.length&&!objs.length){capT.textContent='Nobody was detected. Keep the whole body and floor in frame.';return []}
+ pushUndo();
+ if(options.clear??$('#capClear').checked){for(const o of S.objects.filter(o=>o.kind!=='camera'))dropNode(o.id);S.objects=S.objects.filter(o=>o.kind==='camera');sel=null}
+ const fs=options.start??($('#capS').value==='p'?frame:0),made=[];
  for(const p of objs){const o=newObj(p.kind,S.objects.some(x=>x.name===p.nm)?null:p.nm,p.x,p.z,0);o.base.p[1]=p.y;if(p.size)o.base.s=p.size.map(v=>+v.toFixed(2));S.objects.push(o);makeNode(o);made.push(o)}
  const people=[];tracks.forEach((t,k)=>{const p0=t.pos[0]||{x:(k-(tracks.length-1)/2)*.9,z:0};const o=newObj('person',null,place?+p0.x.toFixed(2):(k-(tracks.length-1)/2)*.9,place?+p0.z.toFixed(2):0,0);
-  o.acts.push({a:'mocap',f0:fs,f1:fs+Math.max(N-1,isVideo?1:S.fps*2),frames:t.frames.map(a=>Array.from(a,v=>Math.round(v*1000)/1000))});
+  o.acts.push({a:'mocap',...(options.takeId?{takeId:options.takeId}:{}),f0:fs,f1:fs+Math.max(N-1,isVideo?1:S.fps*2),frames:t.frames.map(a=>Array.from(a,v=>Math.round(v*1000)/1000))});
   if(place&&isVideo&&N>6){o.ease='linear';for(let i=0;i<N;i+=6){const q=t.pos[i];o.keys.push({f:fs+i,p:[+q.x.toFixed(2),0,+q.z.toFixed(2)],r:[0,0,0],s:[1,1,1],c:o.base.c})}const q=t.pos[N-1];if((N-1)%6)o.keys.push({f:fs+N-1,p:[+q.x.toFixed(2),0,+q.z.toFixed(2)],r:[0,0,0],s:[1,1,1],c:o.base.c})}
   S.objects.push(o);makeNode(o);people.push(o);S.end=Math.max(S.end,fs+N)});
  if(place&&(people.length||objs.length)&&!S.objects.some(o=>o.name==='Scan cam')){const c=newObj('camera','Scan cam',0,SCAN.camZ,180,{lens:26});c.base.p[1]=scanH();S.objects.push(c);makeNode(c)}
  applyFrame();drawDope();save();if(people[0]||made[0])select(people[0]||made[0]);
  const msg=[people.length?`${people.length} ${people.length>1?'people':'person'} (${people.map(o=>o.name).join(', ')})`:'',objs.length?`${objs.length} object${objs.length>1?'s':''} (${[...new Set(objs.map(o=>o.nm))].join(', ')})`:''].filter(Boolean).join(' and ');
- capT.textContent=msg?`Done: placed ${msg}${place?' where they are in the shot':''}. Press play.`:'Nothing recognised. Try more light and keep people head to feet in the frame.';if(msg)toast('Scan done')}
-async function capture(file,isVideo){const n=+$('#capN').value,wantObj=$('#capObj').checked;capT.textContent='Loading the detectors…';capP.style.width='2%';
- let L;try{L=await getLM(n);if(wantObj)await getOD()}catch(e){capT.textContent='The detector could not start in this browser.';console.error(e);return}
- const url=URL.createObjectURL(file),tracks=[];let objs=[],N=1;
- try{if(!isVideo){const img=new Image();img.src=url;await img.decode();const W=img.naturalWidth,H=img.naturalHeight;await L.setOptions({runningMode:'IMAGE'});const r=L.detect(img);
-   const dets=wantObj?scanObjectsRich(img,W,H):[];drawPV(img,W,H,r);drawDets(dets,pv.width/W);objs=placeObjects(dets,W,H);trackFrame(tracks,r,0,n,W,H);await L.setOptions({runningMode:'VIDEO'})}
-  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
-   await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('format'))});try{await v.play();v.pause()}catch(_){}
-   const W=v.videoWidth,H=v.videoHeight,dur=Math.min(v.duration||0,+$('#capL').value);N=Math.max(1,Math.floor(dur*S.fps));await L.setOptions({runningMode:'VIDEO'});const ts0=performance.now();let dets=[];
-   for(let i=0;i<N;i++){v.currentTime=Math.min(dur,i/S.fps+.001);await new Promise(r=>{const h=()=>{v.removeEventListener('seeked',h);r()};v.addEventListener('seeked',h);setTimeout(h,1500)});
-    if(i===0&&wantObj){dets=scanObjectsRich(v,W,H);objs=placeObjects(dets,W,H)}
-    const r=L.detectForVideo(v,ts0+i*(1000/S.fps)+1);if(i%3===0){drawPV(v,W,H,r);drawDets(dets,pv.width/W)}trackFrame(tracks,r,i,n,W,H);
-    capP.style.width=((i+1)/N*100).toFixed(1)+'%';capT.textContent=`Recognising… ${i+1}/${N} frames · ${tracks.length} people · ${objs.length} objects`}
-   fillTracks(tracks,N)}}
- catch(e){capT.textContent=e.message==='format'?'This video format cannot be read here. Try an MP4 or record again.':'Something went wrong while reading the file.';console.error(e);URL.revokeObjectURL(url);return}
- URL.revokeObjectURL(url);capP.style.width='100%';finish(tracks,N,isVideo,objs)}
+ capT.textContent=msg?`Done: placed ${msg}${place?' where they are in the shot':''}. Press play.`:'Nothing recognised. Try more light and keep people head to feet in the frame.';if(msg)toast('Scan done');return people}
+let capturePending=false;
+function eventSummary(event){return `${event.label} ${event.start}–${event.end}s`}
+function takeSummary(t){
+ const coverage=Number.isFinite(t.detected)?`${t.detected}/${t.frames} frames with a detected performer`:'';
+ return [t.status,t.engine,coverage,t.events?.slice(0,6).map(eventSummary).join(', ')].filter(Boolean).join(' · ');
+}
+function renderTakes(){
+ $('#sceneTakes').innerHTML=(S.takes||[]).slice().reverse().map(t=>
+  `<div class="act"><span><strong>Take ${esc(t.number)}</strong> · ${esc(t.source)}<br>${esc(takeSummary(t))}</span></div>`
+ ).join('')||'<p class="note">Recorded and imported motion takes appear here.</p>';
+}
+function updateTake(project,take,changes){
+ if(S!==project)return false;
+ Object.assign(take,changes);renderTakes();save();return true;
+}
+async function createVideoTracker(n,onEngine){
+ if(!vis)vis=await import('./mp/vision_bundle.js');
+ const base=new URL('./mp/',location.href).href;
+ const files={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'};
+ for(const quality of ['Heavy','Lite']){
+  onEngine(quality);
+  try{
+   const bytes=quality==='Heavy'?await fetchModel(base,'pose_landmarker_heavy.task','pose_heavy.b64.txt'):await modelBytes(base);
+   const tracker=await vis.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:bytes,delegate:'CPU'},runningMode:'VIDEO',numPoses:n,minPoseDetectionConfidence:.35,minPosePresenceConfidence:.35,minTrackingConfidence:.45});
+   return {tracker,quality};
+  }catch(error){if(quality==='Lite')throw error;console.warn('Heavy pose model unavailable',error)}
+ }
+}
+function seekCaptureFrame(video,time){
+ if(Math.abs(video.currentTime-time)<0.0001 && !video.seeking)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const finish=error=>{
+   clearTimeout(timer);
+   video.removeEventListener('seeked',onSeek);
+   video.removeEventListener('error',onError);
+   if(error)reject(error);else resolve();
+  };
+  const onSeek=()=>finish();
+  const onError=()=>finish(new Error('Video could not be decoded'));
+  const timer=setTimeout(()=>finish(new Error('Video seek timed out')),5000);
+  video.addEventListener('seeked',onSeek,{once:true});
+  video.addEventListener('error',onError,{once:true});
+  try{video.currentTime=time}catch(error){finish(error)}
+ });
+}
+async function openCaptureVideo(url,seconds){
+ const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Video could not be loaded')),12000);
+  video.onloadeddata=()=>{clearTimeout(timer);resolve()};
+  video.onerror=()=>{clearTimeout(timer);reject(new Error('Video could not be decoded'))};
+  video.src=url;
+ });
+ // Chrome's MediaRecorder WebM can omit duration until the browser seeks to its end.
+ if(!Number.isFinite(video.duration)){
+  if(!seconds)throw new Error('Video duration is unavailable');
+  await seekCaptureFrame(video,1e10);
+  await seekCaptureFrame(video,0);
+ }
+ return video;
+}
+function prepareTrack(track,N,fps,place){
+ const raw=Array.from({length:N},(_,i)=>track.raw[i]);
+ const result=cleanTrack(raw,fps);
+ if(!result)return null;
+ const supplied=raw.map((f,i)=>{
+  if(!f||Math.min(f.image[23].visibility??1,f.image[24].visibility??1)<.6)return null;
+  return track.pos[i];
+ });
+ const positions=cleanPositions(supplied,fps);
+ const fallback=cleanPositions(Array.from({length:N},(_,i)=>track.pos[i]),fps);
+ track.pos=positions.length?positions:fallback;
+ track.frames=result.frames;
+ const anchors=place?track.pos:track.frames.map(()=>({x:0,z:0}));
+ return {detected:raw.filter(f=>f?.world).length,repaired:result.repaired,planted:stabilizeFeet(track.frames,anchors,raw,fps),events:describeTrack(track.frames,raw,fps)};
+}
+async function capture(file,isVideo,{source='Video upload',seconds,autoplay=false}={}){
+ if(capturePending){toast('Wait for the current take to finish');return}
+ capturePending=true;
+ const project=S,fps=S.fps,n=+$('#capN').value,wantObj=$('#capObj').checked;
+ const placement={place:$('#capPlace').checked,clear:$('#capClear').checked,start:$('#capS').value==='p'?frame:0};
+ let take=null,tracker=null,video=null;
+ const tracks=[],url=URL.createObjectURL(file);
+ capP.style.width='2%';
+ if(isVideo){
+  const takes=S.takes||[];
+  take={id:uid(),number:(takes.at(-1)?.number||0)+1,source,status:'queued',startSeconds:+(placement.start/fps).toFixed(2)};
+  S.takes=[...takes,take].slice(-30);renderTakes();save();
+ }
+ try{
+  if(!isVideo){
+   const image=new Image();image.src=url;await image.decode();
+   const L=await getLM(n);if(wantObj)await getOD();
+   await L.setOptions({runningMode:'IMAGE'});
+   try{
+    const r=L.detect(image),W=image.naturalWidth,H=image.naturalHeight;
+    const dets=wantObj?scanObjectsRich(image,W,H):[];
+    drawPV(image,W,H,r);drawDets(dets,pv.width/W);trackFrame(tracks,r,0,n,W,H);
+    if(S===project)finish(tracks,1,false,placeObjects(dets,W,H),placement);
+   }finally{await L.setOptions({runningMode:'VIDEO'})}
+   return;
+  }
+  video=await openCaptureVideo(url,seconds);
+  const W=video.videoWidth,H=video.videoHeight;
+  const duration=Math.min(Number.isFinite(video.duration)?video.duration:seconds,seconds??+$('#capL').value);
+  if(!Number.isFinite(duration)||duration<.15)throw new Error('Record a slightly longer clip');
+  const N=Math.max(1,Math.floor(duration*fps));
+  const engine=await createVideoTracker(n,q=>{capT.textContent=`Loading MediaPipe ${q}…`});
+  tracker=engine.tracker;
+  if(!updateTake(project,take,{status:'analyzing',engine:`MediaPipe ${engine.quality}`,frames:N,fps}))return;
+  if(wantObj)await getOD();
+  let dets=[];
+  const image=document.createElement('canvas');image.width=W;image.height=H;
+  const context=image.getContext('2d',{alpha:false});
+  for(let i=0;i<N;i++){
+   if(S!==project)return;
+   await seekCaptureFrame(video,Math.min(duration,i/fps+.001));
+   context.drawImage(video,0,0,W,H);
+   if(i===0&&wantObj)dets=scanObjectsRich(image,W,H);
+   const r=tracker.detectForVideo(image,1+i*1000/fps);
+   trackFrame(tracks,r,i,n,W,H);
+   if(i%3===0){drawPV(image,W,H,r);drawDets(dets,pv.width/W)}
+   capP.style.width=`${((i+1)/N*100).toFixed(1)}%`;
+   capT.textContent=`Analyzing video · ${i+1}/${N} frames`;
+  }
+  if(S.fps!==fps)throw new Error('The scene frame rate changed during analysis');
+  const kept=[],analysis=[];
+  for(const track of tracks){const detail=prepareTrack(track,N,fps,placement.place);if(detail){kept.push(track);analysis.push(detail)}}
+  const detected=Array.from({length:N},(_,i)=>kept.some(t=>t.raw[i]?.world)).filter(Boolean).length;
+  updateTake(project,take,{status:kept.length?'analyzed':'no performer detected',detected,tracks:analysis,events:analysis.flatMap(a=>a.events).slice(0,12)});
+  if(!kept.length){capT.textContent='Nobody was detected. Keep the whole body and floor in frame.';return}
+  const people=finish(kept,N,true,placeObjects(dets,W,H),{...placement,takeId:take.id});
+  updateTake(project,take,{status:'in scene',actors:people.map(o=>o.id)});
+  if(autoplay){setFrame(placement.start);if(!playing)play()}
+ }catch(error){
+  if(take)updateTake(project,take,{status:'failed'});
+  capT.textContent=error.message||'The recording could not be analyzed.';console.error(error);
+ }finally{
+  tracker?.close();
+  if(video){video.removeAttribute('src');video.load()}
+  URL.revokeObjectURL(url);capturePending=false;
+ }
+}
 $('#capV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,true)};
 $('#capI').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)capture(f,false)};
-// ---- live camera (works where the browser allows the camera; Claude's viewer usually blocks it) ----
-let LV=null;
-$('#capLive').onclick=async()=>{const b=$('#capLive');if(LV){LV.stop=true;return}
- let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){capT.textContent='The live camera is blocked in this viewer. Use Video or Photo: on a phone they open your camera app, and the scan works the same.';return}
- const n=+$('#capN').value,wantObj=$('#capObj').checked;capT.textContent='Loading the detectors…';let L;try{L=await getLM(n);if(wantObj)await getOD()}catch(e){stream.getTracks().forEach(t=>t.stop());capT.textContent='The detector could not start.';return}
- const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=stream;await v.play();const W=v.videoWidth,H=v.videoHeight;await L.setOptions({runningMode:'VIDEO'});
- const dets=wantObj?scanObjectsRich(v,W,H):[],objs=placeObjects(dets,W,H);const tracks=[],ghosts=[];let i=0,lastT=0;LV={stop:false};b.classList.add('on');b.lastChild.textContent='Stop and keep';
- const loop=t=>{if(LV.stop||i>=S.fps*60){stream.getTracks().forEach(t=>t.stop());ghosts.forEach(g=>world.remove(g));LV=null;b.classList.remove('on');b.lastChild.textContent='Live camera';if(i){fillTracks(tracks,i);finish(tracks,i,true,objs)}return}
-  if(t-lastT>=1000/S.fps){lastT=t;const r=L.detectForVideo(v,t);trackFrame(tracks,r,i,n,W,H);if(i%3===0){drawPV(v,W,H,r);drawDets(dets,pv.width/W)}
-   tracks.forEach((tr,k)=>{if(!ghosts[k]){ghosts[k]=makeHuman({id:'live'+k},M('#7ee0ff'));world.add(ghosts[k])}const q=tr.pos[i],f=tr.frames[i];if(q&&f){ghosts[k].position.set(q.x,0,q.z);setPose(ghosts[k],f)}});
-   i++;capT.textContent=`Live: ${tracks.length} people · ${objs.length} objects · recording ${(i/S.fps).toFixed(1)} s`}requestAnimationFrame(loop)};requestAnimationFrame(loop)};
-
+$('#capLive').onclick=()=>camMode(true);
 
 // ---------- glasses / XR ----------
 let xrModes=[];
@@ -1316,19 +1441,24 @@ let CM=null,CMf='environment';const camV=$('#camV'),camC=$('#camC'),cctx=camC.ge
 $$('#modeSeg button').forEach(b=>b.onclick=()=>camMode(b.dataset.m==='camera'));
 function camMode(on){if(on&&view==='inside')setView('3d');app.classList.toggle('cammode',on);$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===(on?'camera':'edit')));
  if(!on){camStop();fit();return}closeSheet();app.classList.remove('agentOpen');$('#tAgent').classList.remove('on');stop();camStart()}
-function camStop(){if(CM){cancelAnimationFrame(CM.raf);CM.stream&&CM.stream.getTracks().forEach(t=>t.stop());CM=null}camV.srcObject=null;cctx.clearRect(0,0,camC.width,camC.height);recBtn(false)}
+function camStop(){if(CM){cancelAnimationFrame(CM.raf);if(CM.rec){clearTimeout(CM.rec.timer);CM.rec.cancelled=true;if(CM.rec.recorder.state==='recording')CM.rec.recorder.stop()}CM.stream&&CM.stream.getTracks().forEach(t=>t.stop());CM=null}camV.srcObject=null;cctx.clearRect(0,0,camC.width,camC.height);recBtn(false)}
 function recBtn(on){for(const b of[$('#cRec'),$('#vpRec')]){b.classList.toggle('on',on);b.lastChild.textContent=on?'Stop':'Record people'}}
 async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remove('on');const me={};CM=me;
  let stream;try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CMf,width:{ideal:1280}},audio:false})}catch(e){if(CM===me){CM=null;fb.classList.add('on')}return}
  if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
  $('#camMsg').textContent='Loading the detectors…';
- try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){$('#camMsg').textContent='The detector could not start in this browser.';return}
- if(CM!==me)return;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Record people captures how they move.';
+ try{me.L=await getLM(+$('#capN').value);await getOD();await me.L.setOptions({runningMode:'VIDEO'})}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
+ if(CM!==me)return;me.ready=true;$('#camMsg').textContent='Point at the room. Scan room puts what you see in the scene. Record people captures how they move.';
  me.dets=[];me.mem=[];me.lastT=0;me.lastOD=0;
- const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec,step=1000/(rec?S.fps:15);if(t-me.lastT<step)return;me.lastT=t;
+ const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec;
+  if(rec){
+   const elapsed=(performance.now()-rec.start)/1000;
+   for(const button of [$('#cRec'),$('#vpRec')])button.lastChild.textContent=`Stop ${elapsed.toFixed(1)} s`;
+   return;
+  }
+  if(t-me.lastT<1000/15)return;me.lastT=t;
   let r;try{r=me.L.detectForVideo(camV,t)}catch(_){return}me.r=r;me.W=W;me.H=H;
   if(t-me.lastOD>450&&!rec){me.lastOD=t;try{me.dets=memDets(me.mem,scanObjects(camV,W,H),t)}catch(_){}}
-  if(rec){trackFrame(rec.tracks,r,rec.i,+$('#capN').value,W,H);rec.i++;$('#cRec').lastChild.textContent=`Stop ${(rec.i/S.fps).toFixed(1)} s`;$('#vpRec').lastChild.textContent=$('#cRec').lastChild.textContent;if(rec.i>=S.fps*60)$('#cRec').click()}
   const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=Math.max(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
   cctx.lineWidth=3;cctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
   (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
@@ -1336,9 +1466,39 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
  me.raf=requestAnimationFrame(loop)}
 $('#cScan').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
  const tracks=[];trackFrame(tracks,CM.r,0,+$('#capN').value,CM.W,CM.H);const objs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);camMode(false);finish(tracks,1,false,objs);toast(`Scanned: ${tracks.length} people, ${objs.length} objects`)};
-$('#cRec').onclick=()=>{if(!CM||!CM.r){if($('#camFallback').classList.contains('on'))$('#fbV').click();else toast('Wait for the camera to start');return}
- if(!CM.rec){CM.rec={tracks:[],i:0};CM.recObjs=placeObjects(nms([...scanObjectsRich(camV,CM.W,CM.H),...CM.dets]),CM.W,CM.H);recBtn(true);return}
- const{tracks,i}=CM.rec,objs=CM.recObjs;camMode(false);if(i){fillTracks(tracks,i);finish(tracks,i,true,objs);setFrame(0);play()}};
+$('#cRec').onclick=()=>{
+ if(capturePending){toast('Wait for the current take to finish');return}
+ if(!CM?.stream?.active){
+  if($('#camFallback').classList.contains('on'))$('#fbV').click();else toast('Wait for the camera to start');
+  return;
+ }
+ const current=CM;
+ if(!current.ready||camV.readyState<2){toast('Wait for the camera to finish starting');return}
+ if(current.rec){if(current.rec.recorder.state==='recording')current.rec.recorder.stop();return}
+ if(typeof MediaRecorder==='undefined'){$('#fbV').click();return}
+ const mime=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ try{
+  const recorder=new MediaRecorder(current.stream,mime?{mimeType:mime}:undefined);
+  const chunks=[],rec={recorder,start:performance.now(),limit:+$('#capL').value};
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onerror=()=>{clearTimeout(rec.timer);current.rec=null;rec.cancelled=true;recBtn(false);$('#camMsg').textContent='Camera recording failed. Try again or import a video.'};
+  recorder.onstop=()=>{
+   clearTimeout(rec.timer);
+   if(CM!==current||rec.cancelled)return;
+   const seconds=Math.min(rec.limit,(performance.now()-rec.start)/1000);
+   current.rec=null;
+   camMode(false);
+   openTab('cap');
+   const clip=new Blob(chunks,{type:recorder.mimeType||chunks[0]?.type});
+   if(!clip.size){capT.textContent='No video was recorded. Try a longer take.';return}
+   capture(clip,true,{source:'Browser recording',seconds,autoplay:true});
+  };
+  recorder.start();current.rec=rec;
+  rec.timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},1000*rec.limit);
+  cctx.clearRect(0,0,camC.width,camC.height);
+  recBtn(true);$('#camMsg').textContent='Recording video… Keep the camera still and the performer’s feet in frame.';
+ }catch(error){$('#camMsg').textContent='The browser could not record video. You can import a clip instead.';console.error(error)}
+};
 $('#cFlip').onclick=()=>{CMf=CMf==='environment'?'user':'environment';if(app.classList.contains('cammode'))camStart()};
 for(const[id,v]of[['#fbI',false],['#fbV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v)};
 $('#fbBack').onclick=()=>camMode(false);
