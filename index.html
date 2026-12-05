@@ -114,6 +114,10 @@ nav{display:none!important}
  #app.inside{grid-template-columns:minmax(0,1fr)}#app.inside #side{display:none}
 }
 .inside #agentBar,.inside #selChip,.inside #tbar,.inside #modeSeg,.inside #miniTl{display:none!important}
+#recBadge{display:none;position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:4;background:#c8323c;color:#fff;font:700 12px Sora,sans-serif;padding:7px 12px;border-radius:999px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#recBadge i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.2}}
+#app.recording #recBadge{display:flex}#app.recording main{box-shadow:inset 0 0 0 3px #c8323c}
+.recBtn.on,#tbar .recBtn.on{background:#c8323c!important;color:#fff!important;border-color:#c8323c!important}#tbar .recBtn{color:#ff6b6b}
 /* ---------- phone shell (portrait and landscape), inspired by a camera-app toolbar ---------- */
 #tbar,#modeSeg,#miniTl,#camUI{display:none}
 @media (max-width:899px),(max-height:520px){
@@ -146,7 +150,7 @@ nav{display:none!important}
  #sheet{left:auto;right:8px;top:8px;bottom:8px;width:min(420px,60%);max-height:none}
  #dw{max-height:96px}
 }
-@media (max-width:899px) and (orientation:portrait){#tbar .ls{display:none}}
+@media (max-width:899px) and (orientation:portrait){#tbar .ls{display:none}#tbar .cb:not(.cbw){width:40px;height:40px}}
 #tbar .cb.cbw{width:auto;padding:0 16px}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
@@ -160,7 +164,7 @@ nav{display:none!important}
  <button class="ib" id="redo" data-i="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
  <button class="hb dk" id="hSnd"><span data-i="mic"></span><b>Sounds</b></button>
  <button class="hb dk" id="hScan"><span data-i="scan"></span><b>Scan</b></button>
- <button class="hb dk" id="hRec"><span data-i="video"></span><b>Record</b></button>
+ <button class="hb dk" id="hRec"><span data-i="video"></span><b>Export video</b></button>
  <button class="hb hide" id="hInstall"><span data-i="save"></span><b>Install app</b></button>
  <button class="hb" id="hScene" aria-label="Scene settings"><span data-i="sliders"></span><b>Scene</b></button>
 </header>
@@ -185,6 +189,7 @@ nav{display:none!important}
  <div id="joy" aria-label="Walk"><i></i></div>
  <button class="pill" id="exitIn">Exit inside</button>
  <div id="inBar"><button class="pill" id="inLens">Lens</button><button class="pill" id="inUp" aria-label="Raise camera">Up</button><button class="pill" id="inDn" aria-label="Lower camera">Down</button><button class="pill" id="inPanels">Panels</button><button class="pill" id="inLock">Lock</button><button class="pill" id="inRet" disabled>Return</button><button class="pill" id="inGyro">Gyro</button><button class="pill" id="inRec"><span data-i="rec"></span>Rec</button></div>
+ <div id="recBadge"><i></i>REC · drag anything to record its move · tap ● to stop</div>
  <div id="modeSeg" role="tablist" aria-label="Mode"><button data-m="edit" class="on">Edit</button><button data-m="camera">Camera</button></div>
  <div id="miniTl" aria-label="Scrub"><i></i><b></b></div>
  <div id="camUI"><video id="camV" playsinline muted></video><canvas id="camC"></canvas><div id="camMsg">Point the camera at the room. People and objects are recognised live.</div>
@@ -300,6 +305,7 @@ nav{display:none!important}
   <span id="time">0.00 / 8 s</span><span class="sp"></span>
   <button class="pill" id="tKey" aria-label="Set key"><span data-i="key"></span><b>Set key</b></button>
   <button class="pill hide" id="tDel" aria-label="Delete key"><span data-i="unkey"></span><b>Delete</b></button>
+  <button class="pill recBtn" id="tRec" title="Plays the scene and records what you drag"><span data-i="rec"></span><b>Rec moves</b></button>
   <button class="pill" id="tAuto" title="Moving an object records a key"><span data-i="rec"></span><b>Auto</b></button>
  </div>
  <div id="dw"><canvas id="dope"></canvas></div>
@@ -312,7 +318,8 @@ nav{display:none!important}
  <button class="cb ed red" id="tTrash" data-i="trash" aria-label="Delete"></button>
  <button class="cb ed" id="tUndo" data-i="undo" aria-label="Undo"></button>
  <button class="cb ed" id="tAgent" data-i="spark" aria-label="Ask the agent"></button>
- <button class="cb ed" id="tTl" data-i="film" aria-label="Timeline"></button>
+ <button class="cb ed ls" id="tTl" data-i="film" aria-label="Timeline"></button>
+ <button class="cb ed recBtn" id="tRec2" data-i="rec" aria-label="Record moves"></button>
  <button class="cb ed" id="tPlay2" data-i="play" aria-label="Play"></button>
  <button class="cb cbw cm" id="cScan"><span data-i="scan"></span>Scan room</button>
  <button class="cb cbw cm" id="cRec"><span data-i="rec"></span>Record people</button>
@@ -384,20 +391,28 @@ const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.xr.enabled=true;
 const scene=new THREE.Scene(),world=new THREE.Group();scene.add(world);
 const BG3=new THREE.Color('#a9aef0'),BGP=new THREE.Color('#17143f');scene.background=BG3;
-const cam3=new THREE.PerspectiveCamera(50,1,.05,300);cam3.position.set(5.5,5,8.5);
+const cam3=new THREE.PerspectiveCamera(50,1,.05,600);cam3.position.set(5.5,5,8.5);
 const camP=new THREE.OrthographicCamera(-5,5,5,-5,.1,100);camP.position.set(0,40,0);camP.up.set(0,0,-1);camP.lookAt(0,0,0);
-const o3=new OrbitControls(cam3,cv);o3.target.set(0,.9,0);o3.enableDamping=true;o3.maxPolarAngle=Math.PI*.495;
+const o3=new OrbitControls(cam3,cv);o3.target.set(0,.9,0);o3.enableDamping=true;o3.maxPolarAngle=Math.PI*.495;o3.maxDistance=160;
 const oP=new OrbitControls(camP,cv);oP.enableRotate=false;oP.screenSpacePanning=true;oP.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};oP.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};oP.enabled=false;
 scene.add(new THREE.HemisphereLight(0xeef0ff,0x5b5480,1.3));
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});scene.add(sun);
 const room=new THREE.Group();world.add(room);
 const RW=8,RD=6;
-{const fl=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),new THREE.MeshStandardMaterial({color:'#d7d9f4',roughness:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;room.add(fl);
+{const fl=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),new THREE.MeshStandardMaterial({color:'#d7d9f4',roughness:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;room.add(fl);room.userData.fl=fl;
  const wm=new THREE.MeshStandardMaterial({color:'#c3c7f2',roughness:.95});
  const w1=new THREE.Mesh(new THREE.BoxGeometry(RW,2.7,.1),wm);w1.position.set(0,1.35,-RD/2-.05);w1.receiveShadow=true;room.add(w1);room.userData.w1=w1;
  const w2=new THREE.Mesh(new THREE.BoxGeometry(.1,2.7,RD),wm);w2.position.set(-RW/2-.05,1.35,0);w2.receiveShadow=true;room.add(w2);room.userData.w2=w2;}
-const outer=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:.2}));outer.rotation.x=-Math.PI/2;outer.position.y=-.002;outer.receiveShadow=true;world.add(outer);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.ShadowMaterial({opacity:.2}));outer.rotation.x=-Math.PI/2;outer.position.y=-.002;outer.receiveShadow=true;world.add(outer);
 const grid=new THREE.GridHelper(RW,RW*2,0x8a86d8,0x8a86d8);grid.material.transparent=true;grid.material.opacity=.35;grid.position.y=.003;grid.scale.z=RD/RW;world.add(grid);
+// ---- big platform: Blender-like endless floor with a grid that fades out ----
+const PU={uCam:{value:new THREE.Vector3()},uFloor:{value:new THREE.Color('#cfd2f3')},uLine:{value:new THREE.Color('#8f8bdc')},uMajor:{value:new THREE.Color('#6a65c8')},uFade:{value:60}};
+const plat=new THREE.Mesh(new THREE.CircleGeometry(220,128),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:PU,
+ vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+ fragmentShader:'uniform vec3 uCam,uFloor,uLine,uMajor;uniform float uFade;varying vec3 vW;float gl(vec2 p,float s){vec2 q=p/s;vec2 g=abs(fract(q-.5)-.5)/fwidth(q);return 1.-min(min(g.x,g.y),1.);}void main(){vec2 p=vW.xz;float d=length(p-uCam.xz);float fade=1.-smoothstep(uFade*.3,uFade,d);vec3 c=uFloor;c=mix(c,uLine,gl(p,1.)*.5);c=mix(c,uMajor,gl(p,10.)*.85);vec2 ax=abs(p)/fwidth(p);c=mix(c,vec3(.88,.32,.38),(1.-min(ax.y*.5,1.))*.9);c=mix(c,vec3(.36,.72,.4),(1.-min(ax.x*.5,1.))*.9);gl_FragColor=vec4(c,fade);}'}));
+plat.rotation.x=-Math.PI/2;plat.position.y=-.004;plat.renderOrder=-1;world.add(plat);
+function platTick(cam){PU.uCam.value.copy(cam.position);PU.uFade.value=Math.max(45,Math.min(200,cam.position.y*14+30))}
+
 let view='3d',activeCam=cam3;
 function resize(){const w=main.clientWidth,h=main.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix();camI.aspect=w/h;camI.updateProjectionMatrix();const a=w/h,s=4.6;camP.left=-s*Math.max(a,.75);camP.right=-camP.left;camP.top=camP.right/a;camP.bottom=-camP.top;camP.updateProjectionMatrix();drawDope()}
 const roMain=new ResizeObserver(resize);roMain.observe(main);
@@ -562,9 +577,9 @@ function load(data,keepSel){const sid=sel&&sel.id;for(const id of[...nodes.keys(
  sel=keepSel?S.objects.find(o=>o.id===sid)||null:null;frame=Math.min(frame,S.end);syncScene();applyFrame();drawDope();renderPanel();save()}
 $('#undo').onclick=()=>{if(!U.length)return;RDO.push(snap());load(JSON.parse(U.pop()),true);updUndo()};
 $('#redo').onclick=()=>{if(!RDO.length)return;U.push(snap());load(JSON.parse(RDO.pop()),true);updUndo()};
-let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('space-director-1',snap())}catch(e){try{const c=JSON.parse(snap());c.objects.forEach(o=>o.acts=o.acts.filter(a=>a.a!=='mocap'));localStorage.setItem('space-director-1',JSON.stringify(c));toast('Saved without captured motion (too big for this browser)')}catch(_){}}},400)}
-const DEF=()=>({title:'Untitled scene',fps:24,end:192,room:true,labels:true,cones:true,notes:'',log:[],objects:[],sounds:[]});
-function syncScene(){$('#title').value=S.title;room.userData.w1.visible=room.userData.w2.visible=S.room;$('#notes').value=S.notes||'';renderLog()}
+let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('vision-1',snap())}catch(e){try{const c=JSON.parse(snap());c.objects.forEach(o=>o.acts=o.acts.filter(a=>a.a!=='mocap'));localStorage.setItem('space-director-1',JSON.stringify(c));toast('Saved without captured motion (too big for this browser)')}catch(_){}}},400)}
+const DEF=()=>({title:'Untitled scene',fps:24,end:240,room:false,labels:true,cones:true,notes:'',log:[],objects:[],sounds:[]});
+function syncScene(){$('#title').value=S.title;room.userData.w1.visible=room.userData.w2.visible=room.userData.fl.visible=grid.visible=S.room;$('#notes').value=S.notes||'';renderLog()}
 $('#title').onchange=e=>{S.title=e.target.value;save()};$('#notes').oninput=e=>{S.notes=e.target.value;save()};
 
 // ---------- selection & dragging ----------
@@ -579,7 +594,7 @@ main.addEventListener('pointerdown',e=>{if(e.target!==cv||!e.isPrimary||R.xr.isP
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;ray(e);const hit=rc.ray.intersectPlane(floor,new THREE.Vector3());if(!hit)return;
  const n=nodes.get(drag.o.id);if(!drag.moved){if(Math.hypot(e.clientX-downE.x,e.clientY-downE.y)<6)return;drag.moved=true;pushUndo();dragNode=n}
  n.position.x=hit.x+drag.off.x;n.position.z=hit.z+drag.off.z;if(objShown())fillVals()});
-function endDrag(e){if(view==='inside')return;if(drag&&e.pointerId===drag.id){const o=drag.o,n=nodes.get(o.id);if(drag.moved){const st=cl(evalObj(o,frame));st.p=[+n.position.x.toFixed(3),st.p[1],+n.position.z.toFixed(3)];dragNode=null;writeState(o,st);applyFrame();drawDope();save();renderPanel()}drag=null;activeCtl().enabled=view!=='cam';return}
+function endDrag(e){if(view==='inside')return;if(drag&&e.pointerId===drag.id){const o=drag.o,n=nodes.get(o.id);if(drag.moved&&REC){recTick();dragNode=null;recSeg();applyFrame();drawDope();save()}else if(drag.moved){const st=cl(evalObj(o,frame));st.p=[+n.position.x.toFixed(3),st.p[1],+n.position.z.toFixed(3)];dragNode=null;writeState(o,st);applyFrame();drawDope();save();renderPanel()}drag=null;activeCtl().enabled=view!=='cam';return}
  if(downE&&Math.hypot(e.clientX-downE.x,e.clientY-downE.y)<6&&e.target===cv&&view!=='cam'&&!pick(e))select(null);downE=null}
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',e=>{if(drag){dragNode=null;drag=null;applyFrame();activeCtl().enabled=view!=='cam'}});
 const NOCTL={enabled:false};const activeCtl=()=>view==='plan'?oP:view==='3d'?o3:NOCTL;
@@ -588,7 +603,7 @@ const NOCTL={enabled:false};const activeCtl=()=>view==='plan'?oP:view==='3d'?o3:
 const camObj=()=>(sel&&sel.kind==='camera')?sel:S.objects.find(o=>o.kind==='camera');
 function setView(v){if(v==='cam'&&!camObj()){toast('Add a camera first (Cameras on the left)');return}
  const was=view;view=v;$('#app').classList.toggle('inside',v==='inside');ui3d.visible=v==='inside'||R.xr.isPresenting;if(v==='inside'&&was!=='inside'){$('#sheet').classList.remove('open');curTab=null;markTabs();layoutPanels(eye,yaw);panelsDirty=true;toast('Drag to look around · stick to walk · grab panels by the top bar and objects to move them')}
-$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));o3.enabled=v==='3d';oP.enabled=v==='plan';scene.background=v==='plan'?BGP:BG3;grid.material.opacity=v==='plan'?.55:.35;applyFrame()}
+$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));o3.enabled=v==='3d';oP.enabled=v==='plan';scene.background=v==='plan'?BGP:BG3;PU.uFloor.value.set(v==='plan'?'#23205c':'#cfd2f3');PU.uLine.value.set(v==='plan'?'#3c3990':'#8f8bdc');PU.uMajor.value.set(v==='plan'?'#5a56c0':'#6a65c8');grid.material.opacity=v==='plan'?.55:.35;applyFrame()}
 $$('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 
 // ---------- labels ----------
@@ -603,8 +618,8 @@ function updLabels(){const show=S.labels&&!R.xr.isPresenting,w=main.clientWidth,
 // ---------- render loop ----------
 let t0=0,f0=0,exporting=false;
 R.setAnimationLoop(()=>{
- if(playing&&!exporting){const f=f0+Math.floor((performance.now()-t0)*S.fps/1000);const nf=f%(S.end+1);if(nf!==frame){const pf=frame;frame=nf;fireLines(nf<pf?-1:pf,nf);applyFrame();drawDope()}}
- tickPanels();if(R.xr.isPresenting){xrTick();R.render(scene,cam3);return}
+ if(playing&&!exporting){const f=f0+Math.floor((performance.now()-t0)*S.fps/1000);if(REC&&f>=S.end-S.fps/2){if(S.end<S.fps*120)S.end=Math.min(S.fps*120,f+S.fps*2);else{recEnd()}}const nf=REC?Math.min(f,S.end):f%(S.end+1);if(nf!==frame){const pf=frame;frame=nf;fireLines(nf<pf?-1:pf,nf);applyFrame();if(REC)recTick();else drawDope()}}
+ tickPanels();platTick(R.xr.isPresenting?cam3:activeCam);if(R.xr.isPresenting){xrTick();R.render(scene,cam3);return}
  insideTick();
  if(view==='3d')o3.update();else if(view==='plan')oP.update();
  if(view==='cam'){const co=camObj(),n=co&&nodes.get(co.id);if(n){const pc=n.userData.pc;pc.aspect=main.clientWidth/main.clientHeight;pc.updateProjectionMatrix();activeCam=pc}}else activeCam=view==='plan'?camP:view==='inside'?camI:cam3;
@@ -638,7 +653,7 @@ dope.addEventListener('pointerup',e=>{if(!scrub)return;const o=rowsOf()[scrub.ro
 function toFrame(x){const W=dope.clientWidth;stop();setFrame((x-NW-8)/(W-NW-18)*S.end)}
 function updateTime(){const mb=$('#miniTl b');if(mb)mb.style.left=(frame/Math.max(1,S.end)*100)+'%';$('#time').textContent=`${secs(frame).toFixed(2)} / ${+secs(S.end).toFixed(1)} s`}
 function play(){if(playing)return stop();playing=true;if(frame>=S.end)frame=0;t0=performance.now();f0=frame;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('pause');$('#tPlay').setAttribute('aria-label','Pause')}
-function stop(){playing=false;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('play');$('#tPlay').setAttribute('aria-label','Play')}
+function stop(){if(REC){recEnd();return}playing=false;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('play');$('#tPlay').setAttribute('aria-label','Play')}
 $('#tPlay').onclick=play;$('#tStart').onclick=()=>{stop();setFrame(0)};
 const allKeys=()=>[...new Set((sel?[sel]:S.objects).flatMap(o=>[...o.keys.map(k=>k.f),...(o.acts||[]).flatMap(a=>[a.f0,a.f1])]))].sort((a,b)=>a-b);
 $('#tPrev').onclick=()=>{stop();const k=allKeys().filter(f=>f<frame).pop();setFrame(k??0)};
@@ -660,7 +675,7 @@ $$('.rail button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='scan'){
  const ks=Object.keys(KIND).filter(k=>KIND[k].cat===c);$('#addGrid').innerHTML=ks.map(k=>`<button class="tile" data-k="${k}">${svg(k==='person'?'person':k==='camera'?'cam':k)}${KIND[k].label}</button>`).join('');
  $('#addNote').textContent=c==='people'?'Add an actor. Then tell them what to do in Director, or give them actions in Selected.':c==='cameras'?'Add a camera. Tap Camera at the top to look through it.':c==='marks'?'Marks are numbered spots on the floor for actors to hit.':'Tap to place it, then drag it where you want.';
  TT.add='Add '+({people:'people',cameras:'a camera',set:'set pieces',marks:'a mark'})[c];openTab('add')});
-$('#addGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;pushUndo();const n=S.objects.length,x=((n%5)-2)*1.2,z=(Math.floor(n/5)%3-1)*1.2;
+$('#addGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;pushUndo();const n=S.objects.length,x=[0,1.2,-1.2,2.4,-2.4][n%5],z=[0,1.2,-1.2][Math.floor(n/5)%3];
  const o=newObj(k,null,x,z,k==='camera'?180:0);if(k==='camera'){o.base.p=[x,1.5,2.8];o.base.r=[0,180,0]}S.objects.push(o);makeNode(o);applyFrame();save();$('#sheet').classList.remove('open');curTab=null;markTabs();select(o);toast(`Added ${o.name} · drag to place it`)};
 
 // ---------- selected panel ----------
@@ -976,7 +991,7 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeEl
  else if((e.key==='Delete'||e.key==='Backspace')&&sel){openTab('obj');$('#oDel').click()}});
 
 // ---------- demo ----------
-function demo(){const d={...DEF(),title:'Window walk',end:216};const f=s=>Math.round(s*24);const S0=S;S=d;
+function demo(){const d={...DEF(),title:'Window walk',end:216,room:true};const f=s=>Math.round(s*24);const S0=S;S=d;
  const add=(k,n,x,z,t=0,ex)=>{const o=newObj(k,n,x,z,t,ex);d.objects.push(o);return o};
  const bed=add('bed','Bed 1',2.3,-1.6);add('lamp','Lamp',3.4,-2.6);const tb=add('table','Table',-1.6,-2.4);add('chair','Chair',-1.6,-1.7,180);
  add('window','Window',.4,-2.95);add('door','Door',-3.95,1.2,90);add('plant','Plant',-3.4,-2.5);
@@ -1053,7 +1068,7 @@ let P0=null;
 function iMove(){if(!G)return;if(G.t==='panel'){const p=rc.ray.at(G.d,V());G.P.mesh.position.copy(p).sub(G.off);G.P.mesh.lookAt(viewerPos());showHand(p,true)}
  else if(G.t==='scrub'){const hp=hitPanels();if(hp&&hp.P===G.P){G.el.fn(hp.px);showHand(hp.point,true)}}
  else if(G.t==='obj'){const fp=floorHit();if(!fp)return;if(!G.moved){G.moved=true;pushUndo();dragNode=G.n}G.n.position.x=fp.x+G.off.x;G.n.position.z=fp.z+G.off.z;showHand(G.n.getWorldPosition(V()).add(new THREE.Vector3(0,1,0)),true)}}
-function iUp(){if(G&&G.t==='obj'&&G.moved){const o=G.o,n=G.n,st=cl(evalObj(o,frame));st.p=[+n.position.x.toFixed(3),st.p[1],+n.position.z.toFixed(3)];dragNode=null;writeState(o,st);applyFrame();drawDope();save()}
+function iUp(){if(G&&G.t==='obj'&&G.moved&&REC){recTick();dragNode=null;recSeg();applyFrame();drawDope();save();G=null;return}if(G&&G.t==='obj'&&G.moved){const o=G.o,n=G.n,st=cl(evalObj(o,frame));st.p=[+n.position.x.toFixed(3),st.p[1],+n.position.z.toFixed(3)];dragNode=null;writeState(o,st);applyFrame();drawDope();save()}
  if(G&&G.t==='panel')savePanels();G=null;hand.visible=false}
 function insideDown(e){ray(e);cv.setPointerCapture(e.pointerId);if(!iDown())G={t:'look',x:e.clientX,y:e.clientY,yaw,pitch}}
 cv.addEventListener('pointermove',e=>{if(view!=='inside'||!G||R.xr.isPresenting)return;if(G.t==='look'){yaw=G.yaw+(e.clientX-G.x)*.005;pitch=Math.max(-1.2,Math.min(1.2,G.pitch+(e.clientY-G.y)*.005));return}ray(e);iMove()});
@@ -1119,6 +1134,29 @@ if(STANDALONE){$('#aiBox').classList.remove('hide');$('#apiKey').value=LS('sd-ap
  $('#elKey').value=LS('sd-el-key')||'';$('#elVoice').value=LS('sd-el-voice')||'';$('#elModel').value=LS('sd-el-model')||'';$('#spk').checked=LS('sd-speak')==='1';
  $('#elSave').onclick=()=>{LS('sd-el-key',$('#elKey').value.trim()||null);LS('sd-el-voice',$('#elVoice').value.trim()||null);LS('sd-el-model',$('#elModel').value.trim()||null);toast('Voice settings saved in this browser')};
  $('#spk').onchange=e=>LS('sd-speak',e.target.checked?'1':null);$('#elTest').onclick=()=>speakLine(null,'Quiet on set. Rolling. And action!')}
+// ---------- motion recording: press Rec, the scene plays, drag things and their moves become keys ----------
+let REC=null;
+function recStart(){if(view==='cam'){toast('Switch to 3D, Plan or Inside to record moves');return}if(playing)stop();
+ REC={f0:frame,end0:S.end,last:frame,segs:new Map(),cur:null};app.classList.add('recording');$$('.recBtn').forEach(b=>b.classList.add('on'));
+ playing=true;t0=performance.now();f0=frame;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('pause');
+ toast(S.objects.length?'Recording · drag anything and its move is recorded':'Recording · add something first, then drag it')}
+function recEnd(){const r=REC;if(!r)return;recSeg();REC=null;app.classList.remove('recording');$$('.recBtn').forEach(b=>b.classList.remove('on'));
+ if(playing){playing=false;$('#tPlay').innerHTML=$('#tPlay2').innerHTML=svg('play')}
+ const n=r.segs.size;S.end=Math.max(r.end0,Math.min(S.end,r.last+S.fps));frame=Math.min(frame,S.end);applyFrame();drawDope();save();renderPanel();toast(n?`Recorded ${n} move${n>1?'s':''} · press play to watch`:'Nothing moved · drag something while recording')}
+function recSeg(){const c=REC&&REC.cur;if(!c)return;REC.cur=null;const o=S.objects.find(x=>x.id===c.id);if(!o||o.kind!=='person'||c.pts.length<2)return;
+ // walking or running where the actor moves
+ let a=null;const out=[];for(let i=1;i<c.pts.length;i++){const p=c.pts[i-1],q=c.pts[i],v=Math.hypot(q.p[0]-p.p[0],q.p[2]-p.p[2])/Math.max(1e-3,secs(q.f-p.f));
+  if(v>.25){if(a&&a.f1>=p.f-12){a.f1=q.f;a.d+=v*(q.f-p.f)}else{a={f0:p.f,f1:q.f,d:v*(q.f-p.f)};out.push(a)}}}
+ for(const x of out){x.a=x.d/Math.max(1,x.f1-x.f0)>2.6?'run':'walk';delete x.d}
+ const f0=c.pts[0].f,f1=c.pts[c.pts.length-1].f;o.acts=o.acts.filter(x=>x.a==='mocap'||x.f1<=f0||x.f0>=f1||!['walk','run'].includes(x.a));
+ for(const x of out)if(x.f1-x.f0>=4)o.acts.push(x)}
+function recTick(){if(!REC)return;const id=dragNode&&dragNode.userData.id;if(REC.cur&&REC.cur.id!==id)recSeg();if(!id)return;const o=S.objects.find(x=>x.id===id);if(!o)return;
+ let c=REC.cur;if(!c){c=REC.cur={id,pts:[],lastF:-99};REC.segs.set(id,1);o.ease='linear'}
+ if(frame-c.lastF<2)return;const st=cl(evalObj(o,frame)),prev=c.pts[c.pts.length-1];st.p=[+dragNode.position.x.toFixed(3),st.p[1],+dragNode.position.z.toFixed(3)];
+ if(prev){const dx=st.p[0]-prev.p[0],dz=st.p[2]-prev.p[2];st.r=[...prev.r];if(o.kind==='person'&&Math.hypot(dx,dz)>.04)st.r[1]=+unwrap(prev.r[1],Math.atan2(dx,dz)/D2R).toFixed(1);
+  o.keys=o.keys.filter(k=>!(k.f>prev.f&&k.f<frame))}
+ dragNode.rotation.y=st.r[1]*D2R;setKey(o,frame,st);REC.last=Math.max(REC.last,frame);c.pts.push({f:frame,p:st.p,r:st.r});c.lastF=frame;drawDope()}
+function recToggle(){REC?recEnd():recStart()}
 // ---------- phone shell: bottom toolbar, Edit/Camera mode, menu ----------
 const app=$('#app');const fit=()=>requestAnimationFrame(()=>{resize();drawDope()});
 function closeSheet(){$('#sheet').classList.remove('open');curTab=null;markTabs()}
@@ -1140,7 +1178,7 @@ $('#tTrash').onclick=()=>{if(!sel)return toast('Tap something first');const nm=s
 $('#tUndo').onclick=()=>$('#undo').click();
 $('#tAgent').onclick=()=>{const on=!app.classList.contains('agentOpen');app.classList.toggle('agentOpen',on);$('#tAgent').classList.toggle('on',on);if(on){closeSheet();$('#quick').focus()}};
 function togTl(){const on=!app.classList.contains('tlOpen');app.classList.toggle('tlOpen',on);$('#tTl').classList.toggle('on',on);fit()}
-$('#tTl').onclick=togTl;$('#tPlay2').onclick=play;
+$('#tTl').onclick=togTl;$('#tRec').onclick=recToggle;$('#tRec2').onclick=recToggle;$('#tPlay2').onclick=play;
 // mini scrubber
 const mini=$('#miniTl');let miniDrag=false;const miniTo=e=>{const r=mini.getBoundingClientRect();stop();setFrame((e.clientX-r.left)/r.width*S.end)};
 mini.addEventListener('pointerdown',e=>{miniDrag=true;mini.setPointerCapture(e.pointerId);miniTo(e)});mini.addEventListener('pointermove',e=>{if(miniDrag)miniTo(e)});mini.addEventListener('pointerup',()=>miniDrag=false);
@@ -1176,8 +1214,8 @@ $('#cFlip').onclick=()=>{CMf=CMf==='environment'?'user':'environment';if(app.cla
 for(const[id,v]of[['#fbI',false],['#fbV',true]])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camMode(false);openTab('cap');capture(f,v)};
 $('#fbBack').onclick=()=>camMode(false);
 // ---------- boot ----------
-let saved=null;try{saved=JSON.parse(localStorage.getItem('space-director-1')||'null')}catch(_){}
-S=DEF();load(saved&&Array.isArray(saved.objects)?saved:demo());updUndo();
+let saved=null;try{saved=JSON.parse(localStorage.getItem('vision-1')||'null')}catch(_){}
+S=DEF();load(saved&&Array.isArray(saved.objects)?saved:DEF());updUndo();
 shell();
 // ---------- movable panels ----------
 let UI={};try{UI=JSON.parse(localStorage.getItem('space-director-ui')||'{}')}catch(_){}
@@ -1189,7 +1227,7 @@ function movable(el,handle,k){place(el,k);handle.addEventListener('pointerdown',
  handle.addEventListener('pointermove',mv);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up)})}
 movable($('#sheet'),$('#sheet .grip'),'sheet');movable($('#sheet'),$('#sheet .sh h2'),'sheet');movable($('.rail'),$('.rail .grip'),'rail');
 $('#resetUI').onclick=()=>{UI={};try{localStorage.removeItem('space-director-ui')}catch(_){}for(const e of[$('#sheet'),$('.rail'),$('.seg')]){e.classList.remove('moved');e.style.left=e.style.top=e.style.width=''}toast('Panels back in place')};
-setTimeout(()=>toast('Drag to look around · tap an actor to move it · press play'),600);
+setTimeout(()=>toast(S.objects.length?'Drag to look around · tap something to move it · press play':'Empty scene · + adds things · Rec records your moves'),600);
 }
 </script>
 </body>

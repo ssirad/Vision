@@ -28,6 +28,10 @@ The live camera, motion sensors and install prompts need **HTTPS**. GitHub Pages
 - **Camera** mode opens the back camera and recognises people and objects live. **Scan room** puts what it sees in the scene; **Record people** captures how they move. The live camera needs HTTPS (GitHub Pages is fine). Where it is blocked, take a photo or video instead.
 - Landscape works too: the menu and panels open on the right.
 
+## Record moves
+
+The app starts empty, like a new Blender file. Add something with **+** (phone) or the left bar (computer). Then press **Rec** (the red dot): the timeline plays and whatever you drag is recorded as it moves, with keys every couple of frames. People walk or run automatically while they move and turn to face where they go. Press the dot again to stop, then play it back. Recording again over the same time replaces that object's move. **Load demo scene** in Settings brings back the example.
+
 ## Sounds and voices (ElevenLabs)
 
 1. Sign in at elevenlabs.io, open **Developers › API keys** (https://elevenlabs.io/app/developers/api-keys) and create a key. Give it access to **Text to Speech**, **Sound Effects** and **Voices** (read).
