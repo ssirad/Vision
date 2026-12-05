@@ -583,12 +583,25 @@ function makeHuman(o,shirt){
  u.limbs=[[11,13,.049,shirt],[13,15,.041,shirt],[12,14,.049,shirt],[14,16,.041,shirt],
   [23,25,.074,AV_LEGS],[25,27,.058,AV_LEGS],[24,26,.074,AV_LEGS],[26,28,.058,AV_LEGS]]
   .map(([a,b,r,m])=>({a,b,r,n:P(limbGeo,m)}));
+ // joint spheres a hair wider than the limb ends so the surfaces never flicker against each other
  u.joints=[[11,.049,shirt],[12,.049,shirt],[13,.042,shirt],[14,.042,shirt],[15,.035,shirt],[16,.035,shirt],
-  [25,.064,AV_LEGS],[26,.064,AV_LEGS],[27,.05,AV_LEGS],[28,.05,AV_LEGS]].map(([i,r,m])=>({i,n:oval(m,r,r,r)}));
- u.hands=[[13,15,17,19],[14,16,18,20]].map(([e,w,pk,ix])=>({e,w,pk,ix,n:oval(clay,.034,.058,.02)}));
+  [25,.064,AV_LEGS],[26,.064,AV_LEGS],[27,.05,AV_LEGS],[28,.05,AV_LEGS]].map(([i,r,m])=>({i,n:oval(m,r*1.04,r*1.04,r*1.04)}));
+ // hands: a palm and five jointed fingers (21 points like the hand model), relaxed when there is no captured finger data
+ u.hands=[[13,15,17,19],[14,16,18,20]].map(([e,w,pk,ix],s)=>({e,w,pk,ix,s,n:oval(clay,1,1,1),
+  segs:FINGER_SEGS.map(([a,b,r])=>({a,b,r,n:P(limbGeo,clay)})),
+  balls:FINGER_BALLS.map(([i,r])=>{const n=P(ball,clay);n.scale.setScalar(r);return{i,n}})}));
  u.feet=[[27,29,31],[28,30,32]].map(([a,he,to])=>({a,he,to,n:oval(AV_SHOE,.048,.04,.115)}));
  return g;
 }
+// finger chains over the 21 hand points: thumb 1-4, index 5-8, middle 9-12, ring 13-16, pinky 17-20
+const FINGER_SEGS=[[1,2,.0105],[2,3,.0095],[3,4,.0086],[5,6,.0094],[6,7,.0084],[7,8,.0075],[9,10,.0096],[10,11,.0086],[11,12,.0077],[13,14,.0092],[14,15,.0082],[15,16,.0073],[17,18,.0082],[18,19,.0073],[19,20,.0066]];
+const FINGER_BALLS=[[2,.0105],[3,.0095],[4,.0086],[5,.0098],[6,.0094],[7,.0084],[8,.0075],[9,.01],[10,.0096],[11,.0086],[12,.0077],[13,.0096],[14,.0092],[15,.0082],[16,.0073],[17,.0088],[18,.0082],[19,.0073],[20,.0066]];
+// relaxed hand in the hand's own frame: x toward the index finger, y from wrist to knuckles, z toward the palm side (sign differs left/right)
+function handTemplate(s){const ps=s===1?1:-1,A=new Float32Array(63),put=(i,x,y,z)=>{A[i*3]=x;A[i*3+1]=y;A[i*3+2]=z};put(0,0,0,0);
+ put(1,.022,.022,.012*ps);put(2,.037,.042,.024*ps);put(3,.044,.061,.033*ps);put(4,.047,.077,.04*ps);
+ [[5,.022,.085,.05,[.038,.024,.02]],[9,.003,.09,0,[.042,.027,.022]],[13,-.015,.085,-.04,[.039,.025,.021]],[17,-.03,.076,-.08,[.03,.019,.017]]].forEach(([b,x,y,sx,L],f)=>{
+  put(b,x,y,0);let px=x,py=y,pz=0,a=0;L.forEach((len,k)=>{a+=[.38,.55,.36][k]+f*.05;const c=Math.cos(a),d=Math.hypot(sx*c,c,Math.sin(a));px+=sx*c/d*len;py+=c/d*len;pz+=Math.sin(a)/d*len*ps;put(b+k+1,px,py,pz)})});return A}
+const HAND_T=[handTemplate(0),handTemplate(1)],_hX=new THREE.Vector3(),_hY=new THREE.Vector3(),_hZ=new THREE.Vector3(),_hW=new THREE.Vector3(),_hp=Array.from({length:21},()=>new THREE.Vector3());
 function avatarBasis(side,up){
  _y.copy(up);if(_y.lengthSq()<1e-8)_y.copy(UP);else _y.normalize();
  _z.crossVectors(side,_y);
@@ -620,10 +633,17 @@ function setPose(g,P){const u=g.userData;
  for(const l of u.limbs)avatarSegment(l.n,pt(P,l.a,_a),pt(P,l.b,_b),l.r);
  for(const j of u.joints)pt(P,j.i,j.n.position);
  for(const h of u.hands){
-  pt(P,h.w,_a);_b.addVectors(pt(P,h.ix,_b),pt(P,h.pk,_p3)).multiplyScalar(.5);
-  _d.subVectors(_b,_a);if(_d.lengthSq()<1e-7)_d.subVectors(_a,pt(P,h.e,_b));
-  if(_d.lengthSq()<1e-7)_d.set(0,-1,0);else _d.normalize();
-  h.n.position.copy(_a).addScaledVector(_d,.05);pt(P,h.ix,_b).sub(pt(P,h.pk,_p3));h.n.quaternion.setFromRotationMatrix(avatarBasis(_b.lengthSq()>1e-7?_b:AV_X,_d));
+  pt(P,h.w,_hW);_b.addVectors(pt(P,h.ix,_b),pt(P,h.pk,_p3)).multiplyScalar(.5);
+  _hY.subVectors(_b,_hW);if(_hY.lengthSq()<1e-7)_hY.subVectors(_hW,pt(P,h.e,_b));
+  if(_hY.lengthSq()<1e-7)_hY.set(0,-1,0);else _hY.normalize();
+  pt(P,h.ix,_hX).sub(pt(P,h.pk,_p3));_hX.addScaledVector(_hY,-_hX.dot(_hY));if(_hX.lengthSq()<1e-7)_hX.copy(AV_X).addScaledVector(_hY,-_hY.x);_hX.normalize();_hZ.crossVectors(_hX,_hY);
+  const L=P.hl?.[h.s]||HAND_T[h.s];
+  for(let j=0;j<21;j++)_hp[j].copy(_hW).addScaledVector(_hX,L[j*3]).addScaledVector(_hY,L[j*3+1]).addScaledVector(_hZ,L[j*3+2]);
+  // palm: centred between the wrist and the knuckles, flat in the hand's plane
+  h.n.position.copy(_hW).add(_hp[5]).add(_hp[17]).add(_hp[9]).multiplyScalar(.25).lerp(_hW,.15);
+  h.n.quaternion.setFromRotationMatrix(_m4.makeBasis(_hX,_hY,_hZ));h.n.scale.set(.04,.05,.015);
+  for(const f of h.segs)avatarSegment(f.n,_hp[f.a],_hp[f.b],f.r);
+  for(const b of h.balls)b.n.position.copy(_hp[b.i]);
  }
  for(const f of u.feet){
   pt(P,f.a,_p3);pt(P,f.he,_a);pt(P,f.to,_b);_d.subVectors(_b,_a);
@@ -647,7 +667,10 @@ function poseFrom(q){const A=new Float32Array(99),set=(i,x,y,z)=>{A[i*3]=x;A[i*3
  for(const[sg,ar,si,ei,wi,h1,h2,h3]of[[1,q.aL,11,13,15,17,19,21],[-1,q.aR,12,14,16,18,20,22]]){
   const d1=armDir(ar.p,ar.b,sg),d2=armDir(ar.fp,ar.fb,sg),sx=A[si*3],szz=A[si*3+2];
   const ex=sx+.28*d1[0],ey=sy+.28*d1[1],ez=szz+.28*d1[2],wx=ex+.26*d2[0],wy=ey+.26*d2[1],wz=ez+.26*d2[2];
-  set(ei,ex,ey,ez);set(wi,wx,wy,wz);for(const h of[h1,h2,h3])set(h,wx+.08*d2[0],wy+.08*d2[1],wz+.08*d2[2])}
+  set(ei,ex,ey,ez);set(wi,wx,wy,wz);
+  // knuckle line points forward (thumb and index in front, palm toward the body), like a relaxed arm
+  let ax=-d2[2]*d2[0],ay=-d2[2]*d2[1],az=1-d2[2]*d2[2];const al=Math.hypot(ax,ay,az);if(al<.2){ax=-d2[1]*d2[0];ay=1-d2[1]*d2[1];az=-d2[1]*d2[2]}const an=Math.hypot(ax,ay,az)||1;ax/=an;ay/=an;az/=an;
+  set(h2,wx+.085*d2[0]+.022*ax,wy+.085*d2[1]+.022*ay,wz+.085*d2[2]+.022*az);set(h1,wx+.075*d2[0]-.025*ax,wy+.075*d2[1]-.025*ay,wz+.075*d2[2]-.025*az);set(h3,wx+.04*d2[0]+.045*ax,wy+.04*d2[1]+.045*ay,wz+.04*d2[2]+.045*az)}
  if(q.sway)for(let i=0;i<27;i++)A[i*3]+=q.sway*(i>=23?.6:1);
  let mn=9;for(const i of[27,28,29,30,31,32])mn=Math.min(mn,A[i*3+1]);const dy=-mn+(q.lift||0);for(let i=0;i<33;i++)A[i*3+1]+=dy;return A}
 const arm=(p=.06,b=.1,fp=.15,fb=.08)=>({p,b,fp,fb}),leg=(a=0,k=.04)=>({a,k});
@@ -726,9 +749,14 @@ function humanTrack(fr){const F=fr.map(humanize),ALL=[...Array(33).keys()],FINE=
  if(F.length>4){smoothTrack(F,ALL);smoothTrack(F,FINE);
   for(const P of F){let mn=9;for(const i of[27,28,29,30,31,32])mn=Math.min(mn,P[i*3+1]);for(let i=0;i<33;i++)P[i*3+1]-=mn}}
  return F}
-function humanFrame(fr,i){let c=HUM.get(fr);if(!c){c=humanTrack(fr);HUM.set(fr,c)}return c[i]}
+function handTrack(F,hands){const W=[1,4,6,4,1];for(const s of[0,1]){const L=F.map((_,i)=>hands[i]?.[s]||null);if(!L.some(Boolean))continue;
+  for(let i=0;i<F.length;i++){let out=null;
+   if(L[i]){out=new Float32Array(63);let ws=0;for(let d=-2;d<=2;d++){const q=L[i+d];if(!q)continue;const w=W[d+2];ws+=w;for(let j=0;j<63;j++)out[j]+=q[j]*w}for(let j=0;j<63;j++)out[j]/=ws}
+   else for(let d=1;d<=6&&!out;d++){const q=L[i-d]||L[i+d];if(q)out=Float32Array.from(q)}
+   if(out){const T=HAND_T[s],a=out;if(!L[i])for(let j=0;j<63;j++)a[j]=a[j]*.7+T[j]*.3;(F[i].hl||(F[i].hl=[null,null]))[s]=a}}}}
+function humanFrame(fr,i,hands){let c=HUM.get(fr);if(!c){c=humanTrack(fr);if(hands)handTrack(c,hands);HUM.set(fr,c)}return c[i]}
 function personPose(o,f){const t=secs(f);let act=null;for(const a of o.acts||[])if(f>=a.f0&&f<=a.f1)act=a;
- if(act&&act.a==='mocap'&&act.frames){const fr=act.frames,i=Math.max(0,Math.min(fr.length-1,f-act.f0));return humanFrame(fr,i)}
+ if(act&&act.a==='mocap'&&act.frames){const fr=act.frames,i=Math.max(0,Math.min(fr.length-1,f-act.f0));return humanFrame(fr,i,act.hands)}
  const idle=poseFrom(PROC.idle(t));if(!act||!PROC[act.a])return idle;
  const u=(f-act.f0)/Math.max(1,act.f1-act.f0),P=poseFrom(PROC[act.a](secs(f-act.f0),u)),w=Math.min(1,(f-act.f0)/6,(act.f1-f)/6);
  if(w>=1)return P;for(let i=0;i<99;i++)P[i]=idle[i]+(P[i]-idle[i])*w;return P}
@@ -1100,7 +1128,14 @@ function offlineWrite(idea){const ppl=S.objects.filter(o=>o.kind==='person').map
  return[`${idea}.`,ppl[0]?'':`Add a person named ${a}.`,`${a} walks to the ${set?set.name:'center'}${set&&['bed','sofa','chair'].includes(set.kind)?' and sits':''}.`,b?`${b} walks to ${a}, then talks for 3 seconds.`:`${a} talks for 3 seconds.`,cams[0]?`${cams[0]} follows ${a} with a 50 mm lens.`:`Add a close-up camera on ${a}.`].filter(Boolean).join(' ')}
 
 // ---------- capture (person recognition) ----------
-let vis=null,lm=null,lmN=0;
+let vis=null,lm=null,lmN=0,hlm=null,hlmClock=0;
+// MediaPipe hands: 21 points per hand (wrist, knuckles and every finger joint), so captured actors move their fingers too
+async function getHands(){if(hlm)return hlm;if(!vis)vis=await import('./mp/vision_bundle.js');const base=new URL('./mp/',location.href).href;
+ const fs={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'};const r=await fetch(base+'hand_landmarker.task');if(!r.ok)throw new Error('Hand model unavailable');const bytes=new Uint8Array(await r.arrayBuffer());
+ const mk=d=>vis.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:bytes,delegate:d},runningMode:'VIDEO',numHands:6,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});
+ try{hlm=await mk('GPU');const t=document.createElement('canvas');t.width=t.height=64;hlm.detectForVideo(t,++hlmClock)}catch(e){try{hlm&&hlm.close()}catch(_){}hlm=await mk('CPU')}return hlm}
+// timestamps must only go forward, across live preview and every analysis
+function detectHands(src){if(!hlm)return null;try{hlmClock+=34;return hlm.detectForVideo(src,hlmClock)}catch(_){return null}}
 async function modelBytes(base){return fetchModel(base,'pose_landmarker_lite.task','pose_model.b64.txt')}
 async function getLM(n){if(!vis)vis=await import('./mp/vision_bundle.js');const base=new URL('./mp/',location.href).href;
  if(!lm){const fs={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'},bytes=await modelBytes(base);
@@ -1109,8 +1144,16 @@ async function getLM(n){if(!vis)vis=await import('./mp/vision_bundle.js');const 
   try{lm=await mk('GPU');const t=document.createElement('canvas');t.width=t.height=64;lm.detectForVideo(t,1)}catch(e){try{lm&&lm.close()}catch(_){}lm=await mk('CPU')}lmN=n}
  else if(lmN!==n){await lm.setOptions({numPoses:n});lmN=n}return lm}
 const pv=$('#pv'),pctx=pv.getContext('2d');const CON=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+// detailed overlay: whole body incl. face, palms and feet, plus every finger joint from the hand model
+const CON_FULL=[...CON,[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],[9,10],[15,17],[15,19],[15,21],[17,19],[16,18],[16,20],[16,22],[18,20],[27,29],[29,31],[28,30],[30,32]];
+const HAND_CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function drawBodies(g,res,hands,X,Y,lw=3){(res?.landmarks||[]).forEach((L,k)=>{const col=['#0485f7','#f5a524','#d14fd8'][k%3];g.strokeStyle=col;g.lineWidth=lw;
+  for(const[a,b]of CON_FULL){g.beginPath();g.moveTo(X(L[a].x),Y(L[a].y));g.lineTo(X(L[b].x),Y(L[b].y));g.stroke()}
+  for(let j=0;j<33;j++){const v=L[j].visibility??1;g.fillStyle=v<.5?'rgba(255,255,255,.45)':'#fff';g.beginPath();g.arc(X(L[j].x),Y(L[j].y),lw*.9+.5,0,7);g.fill();g.strokeStyle=col;g.lineWidth=1.2;g.stroke();g.lineWidth=lw;g.strokeStyle=col}});
+ for(const H of hands?.landmarks||[]){g.strokeStyle='#17c964';g.lineWidth=Math.max(1.5,lw*.6);for(const[a,b]of HAND_CON){g.beginPath();g.moveTo(X(H[a].x),Y(H[a].y));g.lineTo(X(H[b].x),Y(H[b].y));g.stroke()}
+  g.fillStyle='#fff';for(const q of H){g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(1.6,lw*.5),0,7);g.fill()}}}
 function drawPV(src,w,h,res){const s=Math.min(1,640/w);pv.width=w*s;pv.height=h*s;pv.style.display='block';pctx.drawImage(src,0,0,pv.width,pv.height);
- (res.landmarks||[]).forEach((L,k)=>{pctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];pctx.lineWidth=3;for(const[a,b]of CON){pctx.beginPath();pctx.moveTo(L[a].x*pv.width,L[a].y*pv.height);pctx.lineTo(L[b].x*pv.width,L[b].y*pv.height);pctx.stroke()}})}
+ drawBodies(pctx,res,res.hands,x=>x*pv.width,y=>y*pv.height,3)}
 function toArr(w,hx){const A=new Float32Array(99);for(let i=0;i<33;i++){A[i*3]=w[i].x+(hx-.5)*3;A[i*3+1]=-w[i].y;A[i*3+2]=-w[i].z}let mn=9;for(const i of[27,28,29,30,31,32])mn=Math.min(mn,A[i*3+1]);for(let i=0;i<33;i++)A[i*3+1]-=mn;return A}
 const hipX=L=>(L[23].x+L[24].x)/2;
 const capP=$('#capP'),capT=$('#capT');
@@ -1149,12 +1192,29 @@ function placeObjects(dets,W,H){const out=[];for(const d of dets){const kind=COC
 function drawDets(dets,s){pctx.lineWidth=3;pctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of dets){pctx.strokeStyle='#ffd166';pctx.strokeRect(d.x*s,d.y*s,d.w*s,d.h*s);pctx.fillStyle='#ffd166';pctx.fillText(d.name,d.x*s+4,d.y*s+16)}}
 // ---- tracking people over frames ----
 // match each detected person to a track by predicted hip position (x with velocity, and y), so people keep their identity when they cross or vanish for a moment
-function trackFrame(tracks,r,i,n,W,H){const used=new Set();(r.worldLandmarks||[]).forEach((w,k)=>{const L=r.landmarks[k],hx=hipX(L),hy=(L[23].y+L[24].y)/2;let best=null,bd=1e9;
+function trackFrame(tracks,r,i,n,W,H){const used=new Set();(r.worldLandmarks||[]).forEach((w,k)=>{let L=r.landmarks[k];const hx=hipX(L),hy=(L[23].y+L[24].y)/2;let best=null,bd=1e9;
  tracks.forEach((t,ti)=>{if(used.has(ti))return;const gap=Math.min(Math.max(1,i-t.li),30),d=Math.hypot(t.hx+t.vx*gap-hx,(t.hy-hy)*.6);if(d<.3+gap*.01&&d<bd){bd=d;best=ti}});
  if(best===null&&tracks.length<n){tracks.push({hx,hy,vx:0,li:i,frames:[],pos:[],raw:[]});best=tracks.length-1}if(best===null)return;used.add(best);const t=tracks[best];
  if(i>t.li)t.vx=t.vx*.6+(hx-t.hx)/(i-t.li)*.4;t.hx=hx;t.hy=hy;t.li=i;
  // joints the model cannot see keep their last good position instead of jumping around
- t.raw[i]={world:w,image:L};const w2=t.lastW?w.map((p,j)=>(p.visibility??1)<.5?t.lastW[j]:p):w;t.lastW=w2;t.frames[i]=toArr(w2,.5);t.pos[i]=personSpot(L,W,H)})}
+ // seen from the side the model sometimes swaps the left and right leg or arm for a frame: swap them back
+ if(t.lastW){const sw=unswap(w,L,t.lastW);w=sw[0];L=sw[1]}
+ // joints the model cannot see (the far arm or leg from the side) follow the body smoothly instead of jumping or freezing
+ t.raw[i]={world:w,image:L};const w2=t.lastW?w.map((p,j)=>{const v=L[j].visibility??1;if(v>=.5)return p;const q=t.lastW[j],k=v<.2?.25:.45;return{x:q.x+(p.x-q.x)*k,y:q.y+(p.y-q.y)*k,z:q.z+(p.z-q.z)*k,visibility:v}}):w;t.lastW=w2;t.frames[i]=toArr(w2,.5);t.pos[i]=personSpot(L,W,H)})}
+const LR_GROUPS=[[[25,26],[27,28],[29,30],[31,32]],[[13,14],[15,16],[17,18],[19,20],[21,22]]];
+function unswap(w,L,prev){for(const G of LR_GROUPS){let same=0,cross=0;const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  for(const[a,b]of G){same+=d(w[a],prev[a])+d(w[b],prev[b]);cross+=d(w[a],prev[b])+d(w[b],prev[a])}
+  if(same>.14*G.length&&cross<same*.55){w=w.slice();L=L.slice();for(const[a,b]of G){[w[a],w[b]]=[w[b],w[a]];[L[a],L[b]]=[L[b],L[a]]}}}
+ return[w,L]}
+// hands found by the hand model are given to the person whose wrist is closest; stored in the hand's own frame (index→pinky, wrist→knuckles)
+function handLocal(wl){const P=wl.map(q=>new THREE.Vector3(q.x,-q.y,-q.z)),o=P[0].clone(),X=P[5].clone().sub(P[17]).normalize(),Y=P[9].clone().sub(o);Y.addScaledVector(X,-Y.dot(X)).normalize();const Z=new THREE.Vector3().crossVectors(X,Y);
+ if(![X.x,Y.x,Z.x].every(Number.isFinite))return null;const out=new Array(63);let len=P[9].clone().sub(o).length()||.09;const k=.09/Math.max(.05,Math.min(.14,len));
+ P.forEach((q,j)=>{q.sub(o);out[j*3]=+(q.dot(X)*k).toFixed(4);out[j*3+1]=+(q.dot(Y)*k).toFixed(4);out[j*3+2]=+(q.dot(Z)*k).toFixed(4)});return out}
+function attachHands(tracks,hr,i){if(!hr?.landmarks?.length)return;const used=new Set();
+ for(const t of tracks){const f=t.raw[i];if(!f||t.li!==i)continue;
+  for(const[s,wj]of[[0,15],[1,16]]){const wr=f.image[wj];if((wr.visibility??1)<.3)continue;let best=-1,bd=.09;
+   hr.landmarks.forEach((H,k)=>{if(used.has(k))return;const d=Math.hypot(H[0].x-wr.x,H[0].y-wr.y);if(d<bd){bd=d;best=k}});
+   if(best<0)continue;const loc=handLocal(hr.worldLandmarks[best]);if(!loc)continue;used.add(best);(t.hands||(t.hands=[]))[i]||(t.hands[i]=[null,null]);t.hands[i][s]=loc}}}
 const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
 function fillTracks(tracks,N){for(const t of tracks)for(const key of['frames','pos']){const a=t[key];let last=null;for(let i=0;i<N;i++){if(a[i])last=a[i];else if(last)a[i]=last}const first=a.find(Boolean);for(let i=0;i<N;i++)if(!a[i])a[i]=first}
  // centred smoothing: removes jitter without making the movement lag behind
@@ -1171,7 +1231,7 @@ function finish(tracks,N,isVideo,objs,options={}){
  const fs=options.start??($('#capS').value==='p'?frame:0),made=[];
  for(const p of objs){const o=newObj(p.kind,S.objects.some(x=>x.name===p.nm)?null:p.nm,p.x,p.z,0);o.base.p[1]=p.y;if(p.size)o.base.s=p.size.map(v=>+v.toFixed(2));S.objects.push(o);makeNode(o);made.push(o)}
  const people=[];tracks.forEach((t,k)=>{const p0=t.pos[0]||{x:(k-(tracks.length-1)/2)*.9,z:0};const o=newObj('person',null,place?+p0.x.toFixed(2):(k-(tracks.length-1)/2)*.9,place?+p0.z.toFixed(2):0,0);
-  o.acts.push({a:'mocap',...(options.takeId?{takeId:options.takeId}:{}),f0:fs,f1:fs+Math.max(N-1,isVideo?1:S.fps*2),frames:t.frames.map(a=>Array.from(a,v=>Math.round(v*1000)/1000))});
+  o.acts.push({a:'mocap',...(options.takeId?{takeId:options.takeId}:{}),f0:fs,f1:fs+Math.max(N-1,isVideo?1:S.fps*2),frames:t.frames.map(a=>Array.from(a,v=>Math.round(v*1000)/1000)),...(t.hands&&t.hands.some(Boolean)?{hands:Array.from({length:N},(_,i)=>t.hands[i]||null)}:{})});
   if(place&&isVideo&&N>6){o.ease='linear';for(let i=0;i<N;i+=6){const q=t.pos[i];o.keys.push({f:fs+i,p:[+q.x.toFixed(2),0,+q.z.toFixed(2)],r:[0,0,0],s:[1,1,1],c:o.base.c})}const q=t.pos[N-1];if((N-1)%6)o.keys.push({f:fs+N-1,p:[+q.x.toFixed(2),0,+q.z.toFixed(2)],r:[0,0,0],s:[1,1,1],c:o.base.c})}
   S.objects.push(o);makeNode(o);people.push(o);S.end=Math.max(S.end,fs+N)});
  if(place&&(people.length||objs.length)&&!S.objects.some(o=>o.name==='Scan cam')){const c=newObj('camera','Scan cam',0,SCAN.camZ,180,{lens:26});c.base.p[1]=scanH();S.objects.push(c);makeNode(c)}
@@ -1209,8 +1269,11 @@ async function createVideoTracker(n,onEngine){
   onEngine(quality);
   try{
    const bytes=quality==='Heavy'?await fetchModel(base,'pose_landmarker_heavy.task','pose_heavy.b64.txt'):await modelBytes(base);
-   const tracker=await vis.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:bytes,delegate:'CPU'},runningMode:'VIDEO',numPoses:n,minPoseDetectionConfidence:.35,minPosePresenceConfidence:.35,minTrackingConfidence:.45});
-   return {tracker,quality};
+   const mk=d=>vis.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:bytes,delegate:d},runningMode:'VIDEO',numPoses:n,minPoseDetectionConfidence:.35,minPosePresenceConfidence:.35,minTrackingConfidence:.45});
+   // the graphics chip is several times faster, which pays for analysing twice as many moments of the video
+   try{const tracker=await mk('GPU');const c=document.createElement('canvas');c.width=c.height=64;tracker.detectForVideo(c,0);return {tracker,quality,gpu:true}}catch(_){}
+   const tracker=await mk('CPU');
+   return {tracker,quality,gpu:false};
   }catch(error){if(quality==='Lite')throw error;console.warn('Heavy pose model unavailable',error)}
  }
 }
@@ -1247,6 +1310,11 @@ async function openCaptureVideo(url,seconds){
  }
  return video;
 }
+// back to the scene's frame rate: each scene frame is the average of its sub-samples
+function decimate(t,N,SUB){const F=[],P=[],Hn=[];for(let k=0;k<N;k++){const a=t.frames[k*SUB],b=t.frames[Math.min(t.frames.length-1,k*SUB+SUB-1)];F.push(a.map((v,j)=>(v+b[j])/2));
+  const p=t.pos[k*SUB],q=t.pos[Math.min(t.pos.length-1,k*SUB+SUB-1)];P.push(p&&q?{x:(p.x+q.x)/2,z:(p.z+q.z)/2}:p||q);
+  if(t.hands){const h0=t.hands[k*SUB],h1=t.hands[k*SUB+1];Hn[k]=h0||h1?[h0?.[0]||h1?.[0]||null,h0?.[1]||h1?.[1]||null]:null}}
+ t.frames=F;t.pos=P;if(t.hands)t.hands=Hn}
 function prepareTrack(track,N,fps,place){
  const raw=Array.from({length:N},(_,i)=>track.raw[i]);
  const result=cleanTrack(raw,fps);
@@ -1318,28 +1386,32 @@ async function capture(file,isVideo,{source='Video upload',seconds,autoplay=fals
   const N=Math.max(1,Math.floor(duration*fps));
   const engine=await createVideoTracker(n,q=>{capT.textContent=`Loading MediaPipe ${q}…`});
   tracker=engine.tracker;
+  const handsOn=await getHands().then(()=>true,()=>false);
+  // sub-samples per scene frame: 2 with the graphics chip (finer, steadier motion), 1 otherwise
+  const SUB=engine.gpu&&N<=360?2:1,NS=N*SUB,fpsS=fps*SUB;
   if(!updateTake(project,take,{status:'analyzing',engine:`MediaPipe ${engine.quality}`,frames:N,fps}))return;
   if(wantObj)await getOD();
   let dets=[];
   const image=document.createElement('canvas');image.width=W;image.height=H;
   const context=image.getContext('2d',{alpha:false});
-  for(let i=0;i<N;i++){
+  for(let i=0;i<NS;i++){
    if(S!==project)return;
    if(anaCancel)throw new Error('Analysis cancelled');
-   await seekCaptureFrame(video,Math.min(duration,i/fps+.001));
+   await seekCaptureFrame(video,Math.min(duration,i/fpsS+.001));
    context.drawImage(video,0,0,W,H);
    if(i===0&&wantObj)dets=scanObjectsRich(image,W,H);
-   const r=tracker.detectForVideo(image,1+i*1000/fps);
+   const r=tracker.detectForVideo(image,1+i*1000/fpsS);
    trackFrame(tracks,r,i,n,W,H);
-   if(i%3===0){drawPV(image,W,H,r);drawDets(dets,pv.width/W)}
-   capP.style.width=`${((i+1)/N*100).toFixed(1)}%`;
-   capT.textContent=`Analyzing movement · frame ${i+1} of ${N}`;$('#anaPct').textContent=Math.round((i+1)/N*100)+'%';
+   const hr=handsOn&&r.landmarks?.length?detectHands(image):null;if(hr)attachHands(tracks,hr,i);
+   if(i%3===0){r.hands=hr;drawPV(image,W,H,r);drawDets(dets,pv.width/W)}
+   capP.style.width=`${((i+1)/NS*100).toFixed(1)}%`;
+   capT.textContent=`Analyzing movement${hr?.landmarks?.length?' and fingers':''} · frame ${Math.floor(i/SUB)+1} of ${N}`;$('#anaPct').textContent=Math.round((i+1)/NS*100)+'%';
   }
   if(S.fps!==fps)throw new Error('The scene frame rate changed during analysis');
   capT.textContent='Cleaning up the movement…';await new Promise(r=>setTimeout(r,30));
   const kept=[],analysis=[];
-  for(const track of tracks){const detail=prepareTrack(track,N,fps,placement.place);if(detail){kept.push(track);analysis.push(detail)}}
-  const detected=Array.from({length:N},(_,i)=>kept.some(t=>t.raw[i]?.world)).filter(Boolean).length;
+  for(const track of tracks){const detail=prepareTrack(track,NS,fpsS,placement.place);if(detail){if(SUB>1)decimate(track,N,SUB);kept.push(track);analysis.push(detail)}}
+  const detected=Math.round(Array.from({length:NS},(_,i)=>kept.some(t=>t.raw[i]?.world)).filter(Boolean).length/SUB);
   updateTake(project,take,{status:kept.length?'analyzed':'no performer detected',detected,tracks:analysis,events:analysis.flatMap(a=>a.events).slice(0,12)});
   if(!kept.length){capT.textContent='Nobody was detected. Keep the whole body and floor in frame.';return}
   const people=finish(kept,N,true,placeObjects(dets,W,H),{...placement,takeId:take.id});
@@ -1592,7 +1664,7 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
  if(CM!==me){stream.getTracks().forEach(t=>t.stop());return}me.stream=stream;camV.srcObject=stream;camV.style.transform=camC.style.transform=CMf==='user'?'scaleX(-1)':'';await camV.play().catch(()=>{});
  $('#camMsg').textContent='Loading the detectors…';
  const room=camKind==='room';
- try{if(room)await getOD();else{me.L=await getLM(+$('#capN').value);await me.L.setOptions({runningMode:'VIDEO'})}}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
+ try{if(room)await getOD();else{me.L=await getLM(+$('#capN').value);await me.L.setOptions({runningMode:'VIDEO'});getHands().catch(()=>{})}}catch(e){if(CM===me){me.ready=true;$('#camMsg').textContent='Live scan is unavailable. You can still record a video take.'}return}
  if(CM!==me)return;me.ready=true;$('#camMsg').textContent=room?'Point at the room and move slowly. Only furniture and objects are detected. Press Scan room.':'Frame the performer head to feet. Only people are recorded. Press Start recording.';
  me.dets=[];me.mem=[];me.lastT=0;me.lastOD=0;
  const loop=t=>{if(CM!==me)return;me.raf=requestAnimationFrame(loop);const W=camV.videoWidth,H=camV.videoHeight;if(!W)return;const rec=me.rec;
@@ -1602,11 +1674,11 @@ async function camStart(){camStop();const fb=$('#camFallback');fb.classList.remo
    return;
   }
   if(t-me.lastT<1000/15)return;me.lastT=t;
-  let r={landmarks:[]};if(!room){try{r=me.L.detectForVideo(camV,t)}catch(_){return}}me.r=r;me.W=W;me.H=H;
+  let r={landmarks:[]};if(!room){try{r=me.L.detectForVideo(camV,t)}catch(_){return}if(r.landmarks?.length&&(me.hk=(me.hk||0)+1)%2)me.hands=detectHands(camV);else if(!r.landmarks?.length)me.hands=null}me.r=r;me.W=W;me.H=H;
   if(room&&t-me.lastOD>450){me.lastOD=t;try{me.dets=memDets(me.mem,scanObjects(camV,W,H),t)}catch(_){}}
   const cw=camC.clientWidth,ch=camC.clientHeight;if(camC.width!==cw)camC.width=cw;if(camC.height!==ch)camC.height=ch;const s=(desk||VP?Math.min:Math.max)(cw/W,ch/H),ox=(cw-W*s)/2,oy=(ch-H*s)/2;cctx.clearRect(0,0,cw,ch);
   cctx.lineWidth=3;cctx.font='600 14px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif';for(const d of me.dets){cctx.strokeStyle=cctx.fillStyle='#ffd166';cctx.strokeRect(ox+d.x*s,oy+d.y*s,d.w*s,d.h*s);cctx.fillText(d.name,ox+d.x*s+4,oy+d.y*s+16)}
-  (r.landmarks||[]).forEach((L,k)=>{cctx.strokeStyle=['#7ee0ff','#ff7a3d','#d14fd8'][k%3];cctx.lineWidth=4;for(const[a,b]of CON){cctx.beginPath();cctx.moveTo(ox+L[a].x*W*s,oy+L[a].y*H*s);cctx.lineTo(ox+L[b].x*W*s,oy+L[b].y*H*s);cctx.stroke()}});
+  drawBodies(cctx,r,me.hands,x=>ox+x*W*s,y=>oy+y*H*s,4);
   const np=(r.landmarks||[]).length;if(!rec)$('#camMsg').textContent=room?`I see ${me.dets.length} object${me.dets.length===1?'':'s'}. Press Scan room to add them.`:`I see ${np} ${np===1?'person':'people'}. Press Start recording: only their movement is captured.`};
  me.raf=requestAnimationFrame(loop)}
 $('#cScan').onclick=()=>{if(!CM||!CM.W){if($('#camFallback').classList.contains('on'))$('#fbI').click();else toast('Wait for the camera to start');return}
