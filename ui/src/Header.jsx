@@ -70,6 +70,10 @@ export default function Header({ agentOpen, onAgent, onScene }) {
         <Icon n="mic" />
         Sounds
       </Button>
+      <Button variant="ghost" onPress={() => press('#hWebcam')}>
+        <Icon n="rec" />
+        Record webcam
+      </Button>
       <Button variant="ghost" onPress={() => press('#hScan')}>
         <Icon n="scan" />
         Scan
